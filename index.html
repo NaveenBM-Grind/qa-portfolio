@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Naveen B M — Junior Test Engineer | QA Automation & Manual Testing specializing in Selenium WebDriver (Java), TestNG, Cucumber BDD, Page Object Model, JIRA, and Jenkins CI/CD.">
+  <title>Naveen B M | Junior Test Engineer — QA Automation &amp; Manual Testing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('qa-portfolio-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" id="top">
+    <div class="container nav-container">
+      <a class="brand" href="#top" aria-label="Naveen B M Home">
+        <span class="brand-mark" aria-hidden="true">NB</span>
+        <span class="brand-text">Naveen B M</span>
+      </a>
+
+      <nav class="nav-links" id="nav-menu" aria-label="Primary navigation">
+        <a href="#about" class="nav-link">Summary</a>
+        <a href="#experience" class="nav-link">Experience</a>
+        <a href="#projects" class="nav-link">Projects</a>
+        <a href="#skills" class="nav-link">Skills</a>
+        <a href="#credentials" class="nav-link">Credentials</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-toggle"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+          title="Toggle dark/light mode"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <a
+          href="resume.pdf"
+          download="Naveen_BM_Resume.pdf"
+          class="btn btn-primary btn-sm nav-resume"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Resume</span>
+        </a>
+
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="nav-menu"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero Section -->
+    <section class="hero section" id="about">
+      <div class="container">
+        <div class="hero-content">
+          <div class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Junior Test Engineer · Chennai, Tamil Nadu</span>
+          </div>
+
+          <h1 class="hero-title">Naveen B M</h1>
+          <p class="hero-role">Junior Test Engineer | QA Automation &amp; Manual Testing</p>
+
+          <p class="hero-summary">
+            Quality Assurance (QA) Engineer with hands-on experience in Manual and Automation Testing using
+            <strong>Selenium WebDriver (Java)</strong>, <strong>TestNG</strong>, and <strong>Cucumber BDD</strong>.
+            Designs and executes test cases, tracks defects via <strong>JIRA</strong>, and develops automation
+            frameworks using <strong>Page Object Model</strong> and <strong>Data-Driven Testing</strong>. Delivers
+            Cross-Browser and Headless Testing, and builds CI/CD-integrated automation pipelines using
+            <strong>Jenkins</strong>. Applies SDLC, STLC, Agile, and Scrum methodologies across the full
+            end-to-end testing lifecycle.
+          </p>
+
+          <div class="hero-cta">
+            <a href="resume.pdf" download="Naveen_BM_Resume.pdf" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Resume</span>
+            </a>
+            <a href="#projects" class="btn btn-secondary">View QA Projects</a>
+            <a href="#contact" class="btn btn-ghost">Contact Me</a>
+          </div>
+
+          <div class="hero-meta-links">
+            <a href="mailto:bmnaveen96@gmail.com" class="meta-link">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+              <span>bmnaveen96@gmail.com</span>
+            </a>
+            <a href="tel:+919884996803" class="meta-link">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              </svg>
+              <span>+91-9884996803</span>
+            </a>
+            <a href="https://linkedin.com/in/naveen-b-m-38513a206" target="_blank" rel="noopener noreferrer" class="meta-link">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+                <rect width="4" height="12" x="2" y="9"></rect>
+                <circle cx="4" cy="4" r="2"></circle>
+              </svg>
+              <span>LinkedIn</span>
+            </a>
+            <a href="https://github.com/NaveenBM-Grind" target="_blank" rel="noopener noreferrer" class="meta-link">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+                <path d="M9 18c-4.51 2-5-2-7-2"></path>
+              </svg>
+              <span>GitHub</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="impact-grid" aria-label="Key quality assurance metrics">
+          <div class="impact-card">
+            <span class="impact-value">7</span>
+            <span class="impact-label">Concurrent projects tested across HRMS, Health, E-Commerce &amp; ERP</span>
+          </div>
+          <div class="impact-card">
+            <span class="impact-value">~90%</span>
+            <span class="impact-label">E-Commerce scenario coverage with ~35% faster suite runtime</span>
+          </div>
+          <div class="impact-card">
+            <span class="impact-value">100%</span>
+            <span class="impact-label">BDD login flow coverage with ~60% less test code duplication</span>
+          </div>
+          <div class="impact-card">
+            <span class="impact-value">~30%</span>
+            <span class="impact-label">Reduction in developer clarification cycles via structured bug reports</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Experience Section -->
+    <section class="section section-alt" id="experience">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Career History</span>
+          <h2 class="section-title">Professional Experience</h2>
+          <p class="section-subtitle">
+            Hands-on QA delivery across concurrent enterprise domains backed by industrial engineering execution and root cause analysis.
+          </p>
+        </div>
+
+        <div class="timeline">
+          <article class="timeline-item reveal">
+            <div class="timeline-marker" aria-hidden="true"></div>
+            <div class="timeline-card">
+              <div class="timeline-head">
+                <div>
+                  <h3 class="timeline-role">Junior Test Engineer</h3>
+                  <p class="timeline-company">In22Labs</p>
+                </div>
+                <span class="badge badge-accent">Apr 2026 – Present</span>
+              </div>
+              <ul class="bullet-list">
+                <li>
+                  Performed Manual and Automation Testing across <strong>7 concurrent projects</strong> spanning Human Resource Management, Health Inspection &amp; Monitoring, E-Commerce, and ERP systems.
+                </li>
+                <li>
+                  Utilized AI-assisted tools (<strong>Codex</strong>, <strong>Claude Code</strong>) for both test case/framework design and automation script development, improving testing efficiency across projects.
+                </li>
+                <li>
+                  Maintained consistent QA standards and testing practices across multiple domains and project teams.
+                </li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="timeline-item reveal">
+            <div class="timeline-marker" aria-hidden="true"></div>
+            <div class="timeline-card">
+              <div class="timeline-head">
+                <div>
+                  <h3 class="timeline-role">Assistant Manager</h3>
+                  <p class="timeline-company">JSW Steel Ltd</p>
+                </div>
+                <span class="badge">July 2024 – Aug 2025</span>
+              </div>
+              <ul class="bullet-list">
+                <li>
+                  Led end-to-end electrical commissioning of <strong>10 cranes across 4 sites</strong>, oversaw electrical project workflows via <strong>SAP PM</strong> tracking, and executed root cause analysis with cross-functional teams to ensure on-time project delivery.
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section class="section" id="projects">
+      <div class="container">
+        <div class="section-header projects-header">
+          <div>
+            <span class="section-eyebrow">Automation &amp; QA Frameworks</span>
+            <h2 class="section-title">Key Projects</h2>
+            <p class="section-subtitle">
+              Production-style test automation suites with CI/CD pipeline execution, structured reporting, and measurable quality impact.
+            </p>
+          </div>
+          <div class="filter-group" role="tablist" aria-label="Filter projects by framework">
+            <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All (3)</button>
+            <button type="button" class="filter-btn" data-filter="pom" role="tab" aria-selected="false">POM</button>
+            <button type="button" class="filter-btn" data-filter="testng" role="tab" aria-selected="false">TestNG</button>
+            <button type="button" class="filter-btn" data-filter="bdd" role="tab" aria-selected="false">Cucumber BDD</button>
+          </div>
+        </div>
+
+        <div class="projects-grid">
+          <!-- Project 1: OpenMRS POM -->
+          <article class="project-card reveal" data-category="pom">
+            <div class="project-top">
+              <div class="project-meta">
+                <span class="project-domain">Healthcare</span>
+                <span class="project-date">Apr 2026</span>
+              </div>
+              <h3 class="project-title">Healthcare – Open MRS</h3>
+              <div class="tech-pills">
+                <span>Java</span>
+                <span>Maven</span>
+                <span>Selenium</span>
+                <span>POM</span>
+                <span>Jenkins</span>
+                <span>GitHub</span>
+              </div>
+            </div>
+
+            <div class="project-metrics">
+              <div class="metric-chip">
+                <strong>~30%</strong>
+                <span>Fewer clarification cycles</span>
+              </div>
+              <div class="metric-chip">
+                <strong>3 Modules</strong>
+                <span>Zero-failure CI execution</span>
+              </div>
+            </div>
+
+            <ul class="bullet-list">
+              <li>Executed manual test cases across login, patient registration, and appointment scheduling workflows; documented defects with clear reproduction steps, cutting developer clarification cycles by ~30%.</li>
+              <li>Built a POM-based Selenium automation suite covering 3 core modules; validated cross-browser compatibility across Chrome and Firefox with Headless mode, enabling zero-failure CI pipeline execution.</li>
+              <li>Configured Jenkins for automated, trigger-based test execution; maintained full version history using Git and GitHub throughout the project lifecycle.</li>
+            </ul>
+
+            <div class="project-footer">
+              <a href="https://github.com/NaveenBM-Grind/OpenMRS-Automation---JAVA_SELENIUM_POM" target="_blank" rel="noopener noreferrer" class="project-link">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+                  <path d="M9 18c-4.51 2-5-2-7-2"></path>
+                </svg>
+                <span>View GitHub Repo</span>
+              </a>
+              <a href="https://o2.openmrs.org" target="_blank" rel="noopener noreferrer" class="project-link project-link-muted">
+                <span>o2.openmrs.org</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            </div>
+          </article>
+
+          <!-- Project 2: DemoBlaze TestNG -->
+          <article class="project-card reveal" data-category="testng">
+            <div class="project-top">
+              <div class="project-meta">
+                <span class="project-domain">E-Commerce</span>
+                <span class="project-date">Mar 2026</span>
+              </div>
+              <h3 class="project-title">E-Commerce – Demo Blaze</h3>
+              <div class="tech-pills">
+                <span>Java</span>
+                <span>Maven</span>
+                <span>Selenium</span>
+                <span>TestNG</span>
+                <span>Jenkins</span>
+              </div>
+            </div>
+
+            <div class="project-metrics">
+              <div class="metric-chip">
+                <strong>~90%</strong>
+                <span>Scenario coverage</span>
+              </div>
+              <div class="metric-chip">
+                <strong>~35%</strong>
+                <span>Suite runtime reduction</span>
+              </div>
+            </div>
+
+            <ul class="bullet-list">
+              <li>Performed end-to-end manual testing across the full shopping flow — registration, browsing, cart, and checkout — covering Functional, Regression, and Smoke scenarios.</li>
+              <li>Implemented data-driven testing using TestNG DataProvider; combined Cross-Browser, Headless, and Parallel execution modes to achieve ~90% scenario coverage while cutting suite runtime by ~35%.</li>
+              <li>Configured Jenkins for continuous, scheduled pipeline execution; published TestNG HTML reports for clear pass/fail visibility after every run.</li>
+            </ul>
+
+            <div class="project-footer">
+              <a href="https://github.com/NaveenBM-Grind/DemoBlaze-Automation--JAVA_SELENIUM_TestNG" target="_blank" rel="noopener noreferrer" class="project-link">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
+                  <path d="M9 18c-4.51 2-5-2-7-2"></path>
+                </svg>
+                <span>View GitHub Repo</span>
+              </a>
+              <a href="https://demoblaze.com" target="_blank" rel="noopener noreferrer" class="project-link project-link-muted">
+                <span>demoblaze.com</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            </div>
+          </article>
+
+          <!-- Project 3: OpenMRS BDD -->
+          <article class="project-card reveal" data-category="bdd">
+            <div class="project-top">
+              <div class="project-meta">
+                <span class="project-domain">Healthcare · BDD</span>
+                <span class="project-date">Feb 2026</span>
+              </div>
+              <h3 class="project-title">Healthcare – Open MRS (BDD)</h3>
+              <div class="tech-pills">
+                <span>Java</span>
+                <span>Maven</span>
+                <span>Selenium</span>
+                <span>Cucumber BDD</span>
+                <span>Jenkins</span>
+              </div>
+            </div>
+
+            <div class="project-metrics">
+              <div class="metric-chip">
+                <strong>100%</strong>
+                <span>Login flow coverage</span>
+              </div>
+              <div class="metric-chip">
+                <strong>~60% / ~50%</strong>
+                <span>Less code dup. / faster analysis</span>
+              </div>
+            </div>
+
+            <ul class="bullet-list">
+              <li>Validated the login module across multiple scenarios (valid credentials, invalid passwords, empty fields, boundary values) using Cucumber BDD Feature Files with Scenario Outline and Examples tables — achieving 100% login flow coverage.</li>
+              <li>Authored Gherkin Feature Files and implemented Java Step Definitions; reused a single Scenario Outline across multiple data sets, reducing test code duplication by ~60%.</li>
+              <li>Integrated BDD suite with Jenkins for automated pipeline execution; Cucumber HTML reports delivered instant scenario-level feedback, reducing post-run analysis time by ~50%.</li>
+            </ul>
+
+            <div class="project-footer">
+              <a href="https://o2.openmrs.org" target="_blank" rel="noopener noreferrer" class="project-link project-link-muted">
+                <span>Application Under Test: o2.openmrs.org</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technical Skills Section -->
+    <section class="section section-alt" id="skills">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Capabilities Matrix</span>
+          <h2 class="section-title">Technical Skills</h2>
+          <p class="section-subtitle">
+            Core QA competencies across Manual Testing, Selenium WebDriver (Java), TestNG, Cucumber BDD, Jenkins CI/CD, and AI-assisted test engineering.
+          </p>
+        </div>
+
+        <div class="skills-grid">
+          <div class="skill-card reveal">
+            <h3 class="skill-heading">Test Automation &amp; Frameworks</h3>
+            <div class="skill-tags">
+              <span class="tag tag-primary">Selenium WebDriver (Java)</span>
+              <span class="tag tag-primary">Page Object Model (POM)</span>
+              <span class="tag tag-primary">TestNG (XML Suite, Parallel Execution, DataProvider)</span>
+              <span class="tag tag-primary">Cucumber BDD (Feature Files, Step Definitions, Scenario Outline, Gherkin)</span>
+            </div>
+          </div>
+
+          <div class="skill-card reveal">
+            <h3 class="skill-heading">Manual Testing</h3>
+            <div class="skill-tags">
+              <span class="tag">Test Case Design</span>
+              <span class="tag">Test Plan Creation</span>
+              <span class="tag">Test Execution</span>
+              <span class="tag">Bug Lifecycle Management</span>
+              <span class="tag">Defect Reporting &amp; Tracking (JIRA)</span>
+              <span class="tag">Functional</span>
+              <span class="tag">Regression</span>
+              <span class="tag">Smoke</span>
+              <span class="tag">Sanity</span>
+              <span class="tag">System</span>
+              <span class="tag">UAT</span>
+              <span class="tag">Black Box</span>
+              <span class="tag">End-to-End Testing</span>
+            </div>
+          </div>
+
+          <div class="skill-card reveal">
+            <h3 class="skill-heading">Language, CI/CD &amp; Version Control</h3>
+            <div class="skill-tags">
+              <span class="tag tag-primary">Java</span>
+              <span class="tag tag-primary">Jenkins</span>
+              <span class="tag">Maven</span>
+              <span class="tag">Git</span>
+              <span class="tag">GitHub</span>
+            </div>
+          </div>
+
+          <div class="skill-card reveal">
+            <h3 class="skill-heading">Tools, AI Tools &amp; Methodologies</h3>
+            <div class="skill-tags">
+              <span class="tag">Eclipse IDE</span>
+              <span class="tag">VS Code</span>
+              <span class="tag">IntelliJ</span>
+              <span class="tag">JIRA</span>
+              <span class="tag">MS Excel</span>
+              <span class="tag tag-primary">Codex (Automation Script Development)</span>
+              <span class="tag tag-primary">Claude Code (Test Case &amp; Framework Design)</span>
+              <span class="tag">SDLC</span>
+              <span class="tag">STLC</span>
+              <span class="tag">Agile</span>
+              <span class="tag">Scrum</span>
+              <span class="tag">BDD</span>
+              <span class="tag">Quality Assurance (QA)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Certifications, Education & Languages -->
+    <section class="section" id="credentials">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Background &amp; Training</span>
+          <h2 class="section-title">Certifications, Education &amp; Languages</h2>
+        </div>
+
+        <div class="credentials-grid">
+          <div class="credential-card reveal">
+            <span class="credential-kicker">Certification</span>
+            <h3 class="credential-title">Master Course in Software Testing &amp; Quality Assurance (Manual + Automation)</h3>
+            <p class="credential-org">FITA Academy</p>
+            <span class="badge">Dec 2025 – Apr 2026</span>
+          </div>
+
+          <div class="credential-card reveal">
+            <span class="credential-kicker">Certification</span>
+            <h3 class="credential-title">Computer Networks and Internet Protocol</h3>
+            <p class="credential-org">NPTEL</p>
+            <span class="badge">Verified Coursework</span>
+          </div>
+
+          <div class="credential-card reveal">
+            <span class="credential-kicker">Education</span>
+            <h3 class="credential-title">B.E. – Electrical &amp; Electronics Engineering</h3>
+            <p class="credential-org">Sri Sairam Engineering College</p>
+            <span class="badge">2020 – 2024</span>
+          </div>
+
+          <div class="credential-card reveal">
+            <span class="credential-kicker">Languages</span>
+            <h3 class="credential-title">Communication Proficiency</h3>
+            <ul class="lang-list">
+              <li><span>Tamil</span><span class="lang-level">Native</span></li>
+              <li><span>English</span><span class="lang-level">Professional</span></li>
+              <li><span>Hindi</span><span class="lang-level">Conversational</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="section section-alt" id="contact">
+      <div class="container">
+        <div class="contact-wrapper">
+          <div class="contact-info">
+            <span class="section-eyebrow">Get in Touch</span>
+            <h2 class="section-title">Let’s Connect</h2>
+            <p class="section-subtitle">
+              Open to Junior Test Engineer, QA Automation, and Manual Testing opportunities. Reach out directly by email, phone, or LinkedIn.
+            </p>
+
+            <div class="contact-cards">
+              <div class="contact-item">
+                <div>
+                  <span class="contact-label">Email</span>
+                  <a href="mailto:bmnaveen96@gmail.com" class="contact-value">bmnaveen96@gmail.com</a>
+                </div>
+                <button type="button" class="copy-btn" data-copy="bmnaveen96@gmail.com" aria-label="Copy email address">Copy</button>
+              </div>
+
+              <div class="contact-item">
+                <div>
+                  <span class="contact-label">Phone</span>
+                  <a href="tel:+919884996803" class="contact-value">+91-9884996803</a>
+                </div>
+                <button type="button" class="copy-btn" data-copy="+91-9884996803" aria-label="Copy phone number">Copy</button>
+              </div>
+
+              <div class="contact-item">
+                <div>
+                  <span class="contact-label">Location</span>
+                  <span class="contact-value">Chennai, Tamil Nadu, India</span>
+                </div>
+              </div>
+
+              <div class="contact-links-row">
+                <a href="https://linkedin.com/in/naveen-b-m-38513a206" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">LinkedIn Profile</a>
+                <a href="https://github.com/NaveenBM-Grind" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">GitHub Profile</a>
+                <a href="resume.pdf" download="Naveen_BM_Resume.pdf" class="btn btn-primary btn-sm">Download Resume</a>
+              </div>
+            </div>
+          </div>
+
+          <form class="contact-form" id="contact-form" novalidate>
+            <h3 class="form-title">Send a Quick Message</h3>
+            <div class="form-group">
+              <label for="sender-name">Your Name</label>
+              <input type="text" id="sender-name" name="name" placeholder="Recruiter / Hiring Manager" required>
+            </div>
+            <div class="form-group">
+              <label for="sender-email">Your Email</label>
+              <input type="email" id="sender-email" name="email" placeholder="name@company.com" required>
+            </div>
+            <div class="form-group">
+              <label for="sender-message">Message</label>
+              <textarea id="sender-message" name="message" rows="4" placeholder="Role details, interview availability, or project inquiry..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Compose Email</button>
+            <p class="form-note">Opens your default mail client pre-addressed to bmnaveen96@gmail.com.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; <span id="current-year">2026</span> Naveen B M · Junior Test Engineer | QA Automation &amp; Manual Testing</p>
+      <div class="footer-links">
+        <a href="#top">Back to top</a>
+        <a href="resume.pdf" download="Naveen_BM_Resume.pdf">Resume (PDF)</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
