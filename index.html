@@ -22,7 +22,20 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="gargantua-bg" class="gargantua-bg" aria-hidden="true"></canvas>
+  <div class="gargantua-stage" id="gargantua-stage" aria-hidden="true">
+    <video
+      id="gargantua-video"
+      class="gargantua-video"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+    >
+      <source src="gargantua.mp4" type="video/mp4">
+    </video>
+    <canvas id="warp-overlay" class="warp-overlay"></canvas>
+  </div>
   <div class="warp-flash" id="warp-flash" aria-hidden="true"></div>
 
   <a class="skip-link" href="#portal-stage">Skip to main content</a>
@@ -67,7 +80,7 @@
         <div class="welcome-hero">
           <p class="welcome-kicker">Greetings, Visitor</p>
           <h1 id="welcome-heading" class="welcome-title">
-            Welcome to Naveen B M’s Portfolio
+            Welcome to My Portfolio
           </h1>
           <div class="welcome-actions">
             <button type="button" class="btn-portal-enter" data-nav="hub" data-direction="in">

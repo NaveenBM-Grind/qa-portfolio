@@ -256,401 +256,163 @@
   }
 
   function initGargantuaBackground() {
-    const canvas = document.getElementById('gargantua-bg');
-    if (!canvas) return null;
+    const video = document.getElementById('gargantua-video');
+    const overlay = document.getElementById('warp-overlay');
+    const ctx = overlay ? overlay.getContext('2d') : null;
 
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false }) ||
-      canvas.getContext('experimental-webgl', { alpha: false, antialias: false });
-
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let warpTimer = null;
+    let overlayRaf = null;
     let warpState = {
       active: false,
-      direction: 1, // +1 diving into black hole, -1 pulling out
+      direction: 1,
       startTime: 0,
       duration: 760,
     };
 
-    function computeWarpCamera(now) {
-      if (!warpState.active) {
-        return { camZoom: 1.0, streak: 0.0 };
+    const streaks = Array.from({ length: 110 }, (_, i) => {
+      const seed = (n) => {
+        const x = Math.sin((i + 1) * n * 12.9898) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      return {
+        angle: seed(1.3) * Math.PI * 2,
+        innerR: 0.08 + seed(2.7) * 0.35,
+        speed: 0.55 + seed(4.1) * 1.15,
+        width: 0.8 + seed(5.9) * 1.8,
+        alpha: 0.35 + seed(7.3) * 0.65,
+      };
+    });
+
+    function resizeOverlay() {
+      if (!overlay || !ctx) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      overlay.width = Math.floor(width * dpr);
+      overlay.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function ensureVideoPlayback() {
+      if (!video) return;
+      const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+      if (reduced || document.hidden) {
+        video.pause();
+      } else {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
       }
+    }
+
+    function drawWarpStreaks(now) {
+      if (!ctx || !overlay) return;
+      ctx.clearRect(0, 0, width, height);
+
+      if (!warpState.active) {
+        overlayRaf = null;
+        return;
+      }
+
       const raw = Math.min(1, (now - warpState.startTime) / warpState.duration);
       if (raw >= 1) {
         warpState.active = false;
-        return { camZoom: 1.0, streak: 0.0 };
+        overlayRaf = null;
+        return;
       }
 
-      // Smooth fly-through curve:
-      // Forward (in): camera dives straight into the black hole (1 -> 5.2), crosses singularity at 0.5, emerges from distance (0.55 -> 1.0)
-      // Backward (out): camera pulls back out (1 -> 0.52), crosses back at 0.5, returns from foreground (2.6 -> 1.0)
-      const streak = Math.sin(raw * Math.PI);
-      let camZoom = 1.0;
+      const intensity = Math.sin(raw * Math.PI);
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const maxR = Math.hypot(width, height) * 0.62;
+      const isLight = root.getAttribute('data-theme') === 'light';
+      const streakRgb = isLight ? '130, 74, 34' : '255, 232, 206';
 
-      if (warpState.direction === 1) {
-        if (raw < 0.5) {
-          const t = raw / 0.5;
-          camZoom = 1.0 + Math.pow(t, 2.1) * 4.4;
-        } else {
-          const t = (raw - 0.5) / 0.5;
-          const eased = 1 - Math.pow(1 - t, 3);
-          camZoom = 0.52 + eased * 0.48;
-        }
-      } else {
-        if (raw < 0.48) {
-          const t = raw / 0.48;
-          camZoom = 1.0 - Math.pow(t, 1.5) * 0.48;
-        } else {
-          const t = (raw - 0.48) / 0.52;
-          const eased = 1 - Math.pow(1 - t, 3);
-          camZoom = 2.8 - eased * 1.8;
-        }
+      // Subtle glowing event-horizon ring expanding/contracting during warp
+      const ringProgress = warpState.direction === 1 ? raw : 1 - raw;
+      const ringRadius = maxR * (0.12 + Math.pow(ringProgress, 1.5) * 0.72);
+      ctx.save();
+      ctx.strokeStyle = `rgba(${streakRgb}, ${(intensity * 0.38).toFixed(3)})`;
+      ctx.lineWidth = 2 + intensity * 5;
+      ctx.shadowColor = `rgba(${streakRgb}, 0.6)`;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Radial hyperspace star streaks rushing past the camera
+      for (const s of streaks) {
+        const travel = warpState.direction === 1
+          ? (s.innerR + raw * s.speed) % 1.05
+          : ((s.innerR + (1 - raw) * s.speed) % 1.05);
+        const r1 = travel * maxR;
+        const tailLen = (24 + travel * 130) * intensity;
+        const r0 = Math.max(0, r1 - tailLen * warpState.direction);
+
+        const x0 = cx + Math.cos(s.angle) * r0;
+        const y0 = cy + Math.sin(s.angle) * r0;
+        const x1 = cx + Math.cos(s.angle) * r1;
+        const y1 = cy + Math.sin(s.angle) * r1;
+
+        ctx.strokeStyle = `rgba(${streakRgb}, ${(s.alpha * intensity * 0.78).toFixed(3)})`;
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
       }
 
-      return { camZoom, streak };
+      overlayRaf = window.requestAnimationFrame(drawWarpStreaks);
     }
 
-    if (gl) {
-      const vertexSource = `
-        attribute vec2 aPosition;
-        void main() {
-          gl_Position = vec4(aPosition, 0.0, 1.0);
-        }
-      `;
+    resizeOverlay();
+    ensureVideoPlayback();
 
-      const fragmentSource = `
-        precision highp float;
-        uniform vec2 uResolution;
-        uniform float uTime;
-        uniform float uCamZoom;
-        uniform float uStreak;
-        uniform float uWarpDir;
-        uniform float uLightMode;
-
-        float hash(vec2 p) {
-          p = fract(p * vec2(123.34, 456.21));
-          p += dot(p, p + 45.32);
-          return fract(p.x * p.y);
-        }
-
-        float noise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          float a = hash(i);
-          float b = hash(i + vec2(1.0, 0.0));
-          float c = hash(i + vec2(0.0, 1.0));
-          float d = hash(i + vec2(1.0, 1.0));
-          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-        }
-
-        float fbm(vec2 p) {
-          float v = 0.0;
-          float a = 0.5;
-          mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-          for (int i = 0; i < 5; i++) {
-            v += a * noise(p);
-            p = rot * p * 2.05;
-            a *= 0.5;
-          }
-          return v;
-        }
-
-        vec3 starfield(vec2 uv) {
-          vec3 col = vec3(0.0);
-          float r = length(uv);
-          float a = atan(uv.y, uv.x);
-
-          // Subtle radial star warp streaks during portal travel
-          float streakScale = mix(1.0, 0.14, clamp(uStreak, 0.0, 1.0));
-          vec2 polar = vec2(a * 28.0, log(max(r, 0.015)) * 18.0 * streakScale - uTime * 0.04);
-          vec2 id = floor(polar);
-          vec2 gv = fract(polar) - 0.5;
-
-          float rnd = hash(id);
-          if (rnd > 0.88) {
-            float d = length(gv * vec2(1.0, mix(1.0, 0.28, uStreak)));
-            float star = smoothstep(0.16, 0.0, d) * (0.45 + 0.55 * sin(uTime * 1.8 + rnd * 40.0));
-            vec3 tint = mix(vec3(1.0, 0.88, 0.78), vec3(0.82, 0.88, 1.0), fract(rnd * 17.3));
-            col += tint * star * (0.65 + uStreak * 1.4);
-          }
-          return col;
-        }
-
-        void main() {
-          vec2 frag = (gl_FragCoord.xy - 0.5 * uResolution.xy) / min(uResolution.x, uResolution.y);
-
-          // Camera fly-through zoom
-          vec2 p = frag / max(uCamZoom, 0.25);
-
-          float r = length(p);
-          float angle = atan(p.y, p.x);
-
-          // Gargantua event horizon shadow radius
-          float R = 0.215;
-
-          // Deep cosmic space gradient
-          vec3 spaceBg = mix(vec3(0.06, 0.035, 0.03), vec3(0.012, 0.008, 0.014), smoothstep(0.1, 1.15, r));
-          vec3 col = spaceBg;
-
-          // Background stars outside shadow
-          if (r > R * 1.01) {
-            col += starfield(p);
-          }
-
-          // Gravitational lensing upper & lower arches (far side of accretion disk bent above/below)
-          float archTilt = smoothstep(0.0, 0.08, abs(p.y));
-          float topBoost = p.y > 0.0 ? 1.18 : 0.92;
-          float haloDist = max(0.0, r - R * 0.985);
-
-          float polarSpin = angle + uTime * (0.28 + 0.12 / (r + 0.12));
-          float haloNoise = fbm(vec2(polarSpin * 2.4, haloDist * 19.0 - uTime * 0.35));
-          float haloBands = 0.62 + 0.38 * sin(haloDist * 75.0 - uTime * 1.4 + haloNoise * 4.5);
-
-          float haloEnvelope = exp(-haloDist * 9.5) * (0.55 + 0.65 * haloNoise) * haloBands * topBoost;
-          float innerArchGlow = exp(-haloDist * 26.0) * 1.15;
-
-          // Razor-sharp luminous Einstein / photon ring right on the shadow rim
-          float photonRing = exp(-abs(r - R * 1.012) * 115.0) * 1.45;
-
-          // Horizontal equatorial accretion disk (front + outer sweeping wings)
-          float wingSpread = 0.022 + 0.065 * smoothstep(0.28, 1.05, abs(p.x));
-          float diskY = p.y / wingSpread;
-          float diskMaskX = smoothstep(1.32, 0.25, abs(p.x));
-
-          float flowX = p.x * 4.2 - uTime * 0.65 * sign(p.x + 0.0001);
-          float diskTurb = fbm(vec2(flowX, diskY * 2.4 + uTime * 0.18));
-          float diskCoreLine = exp(-diskY * diskY * 1.85);
-          float diskWisps = exp(-abs(diskY) * 1.15) * (0.45 + 0.85 * diskTurb);
-
-          // Doppler beaming: subtle warmer/brighter left-side asymmetry
-          float doppler = 1.0 + 0.16 * clamp(-p.x * 1.5, -1.0, 1.0);
-          float diskIntensity = (diskCoreLine * 1.35 + diskWisps * 0.8) * diskMaskX * doppler;
-
-          // Front-of-horizon occlusion:
-          // Inside r < R, ONLY the front equatorial band passes in front of the black shadow
-          float shadowMask = smoothstep(R * 0.985, R * 1.018, r);
-          float frontBandMask = exp(-pow(p.y / 0.028, 2.0)) * smoothstep(R * 1.04, R * 0.0, abs(p.x));
-
-          // Combine gravitational halo behind shadow + front equatorial accretion disk
-          vec3 warmWhite = vec3(1.0, 0.95, 0.90);
-          vec3 peachGold = vec3(0.95, 0.66, 0.48);
-          vec3 deepAmber = vec3(0.62, 0.25, 0.14);
-
-          vec3 haloCol = mix(deepAmber, peachGold, clamp(haloEnvelope * 1.1, 0.0, 1.0));
-          haloCol = mix(haloCol, warmWhite, clamp(innerArchGlow + photonRing * 0.65, 0.0, 1.0));
-
-          vec3 diskCol = mix(deepAmber, peachGold, clamp(diskIntensity * 0.75, 0.0, 1.0));
-          diskCol = mix(diskCol, warmWhite, clamp(diskCoreLine * diskMaskX * 0.9, 0.0, 1.0));
-
-          // Outside shadow: starfield + halo + photon ring + disk
-          vec3 outside = col + haloCol * (haloEnvelope * archTilt + innerArchGlow * 0.65) + warmWhite * photonRing;
-          col = mix(vec3(0.0), outside, shadowMask);
-
-          // Add foreground equatorial disk cleanly across the front of the black shadow too
-          float frontVisible = mix(frontBandMask, 1.0, shadowMask);
-          col += diskCol * diskIntensity * frontVisible;
-
-          // Subtle overall outer atmospheric haze
-          float outerHaze = exp(-r * 2.3) * 0.18;
-          col += peachGold * outerHaze * (0.6 + 0.4 * shadowMask);
-
-          // Warp singularity glow surge
-          col += warmWhite * (uStreak * 0.22 * exp(-r * 2.5));
-
-          // Subtle filmic tone map + fine Interstellar film grain
-          col = col / (1.0 + col * 0.45);
-          col = pow(max(col, 0.0), vec3(0.92));
-
-          float grain = (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.028;
-          col += grain;
-
-          if (uLightMode > 0.5) {
-            // Soft alabaster astronomical look for light mode
-            float lum = dot(col, vec3(0.299, 0.587, 0.114));
-            vec3 lightPaper = vec3(0.96, 0.94, 0.92);
-            vec3 inkTone = vec3(0.54, 0.31, 0.16);
-            col = mix(lightPaper, inkTone, clamp(lum * 0.85, 0.0, 0.85));
-          }
-
-          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-        }
-      `;
-
-      function compileShader(type, source) {
-        const shader = gl.createShader(type);
-        if (!shader) return null;
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-          gl.deleteShader(shader);
-          return null;
-        }
-        return shader;
-      }
-
-      const vShader = compileShader(gl.VERTEX_SHADER, vertexSource);
-      const fShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
-      const program = gl.createProgram();
-
-      if (vShader && fShader && program) {
-        gl.attachShader(program, vShader);
-        gl.attachShader(program, fShader);
-        gl.linkProgram(program);
-      }
-
-      if (program && gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        gl.useProgram(program);
-        const buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(
-          gl.ARRAY_BUFFER,
-          new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-          gl.STATIC_DRAW
-        );
-        const posLoc = gl.getAttribLocation(program, 'aPosition');
-        gl.enableVertexAttribArray(posLoc);
-        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-        const uResLoc = gl.getUniformLocation(program, 'uResolution');
-        const uTimeLoc = gl.getUniformLocation(program, 'uTime');
-        const uCamZoomLoc = gl.getUniformLocation(program, 'uCamZoom');
-        const uStreakLoc = gl.getUniformLocation(program, 'uStreak');
-        const uWarpDirLoc = gl.getUniformLocation(program, 'uWarpDir');
-        const uLightModeLoc = gl.getUniformLocation(program, 'uLightMode');
-
-        let rafId = null;
-        const startTs = performance.now();
-
-        function resizeGL() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-          canvas.width = Math.floor(window.innerWidth * dpr);
-          canvas.height = Math.floor(window.innerHeight * dpr);
-          gl.viewport(0, 0, canvas.width, canvas.height);
-        }
-
-        function drawGL(now) {
-          const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
-          const t = reduced ? 2.4 : (now - startTs) / 1000;
-          const { camZoom, streak } = reduced ? { camZoom: 1.0, streak: 0.0 } : computeWarpCamera(now);
-          const isLight = root.getAttribute('data-theme') === 'light' ? 1.0 : 0.0;
-
-          gl.uniform2f(uResLoc, canvas.width, canvas.height);
-          gl.uniform1f(uTimeLoc, t);
-          gl.uniform1f(uCamZoomLoc, camZoom);
-          gl.uniform1f(uStreakLoc, streak);
-          gl.uniform1f(uWarpDirLoc, warpState.direction);
-          gl.uniform1f(uLightModeLoc, isLight);
-          gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-          if (!reduced && !document.hidden) {
-            rafId = window.requestAnimationFrame(drawGL);
-          } else {
-            rafId = null;
-          }
-        }
-
-        function startGL() {
-          if (rafId !== null) return;
-          rafId = window.requestAnimationFrame(drawGL);
-        }
-
-        resizeGL();
-        startGL();
-
-        window.addEventListener('resize', () => {
-          resizeGL();
-          if (reduceMotionQuery && reduceMotionQuery.matches) {
-            drawGL(performance.now());
-          }
-        });
-
-        window.addEventListener('portfolio-theme-change', () => {
-          if (reduceMotionQuery && reduceMotionQuery.matches) {
-            drawGL(performance.now());
-          }
-        });
-
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden) {
-            if (rafId !== null) {
-              window.cancelAnimationFrame(rafId);
-              rafId = null;
-            }
-          } else {
-            startGL();
-          }
-        });
-
-        return {
-          triggerWarp(direction, duration) {
-            warpState = {
-              active: true,
-              direction: direction === 'out' ? -1 : 1,
-              startTime: performance.now(),
-              duration: duration || 760,
-            };
-          },
-        };
-      }
+    window.addEventListener('resize', resizeOverlay);
+    document.addEventListener('visibilitychange', ensureVideoPlayback);
+    if (reduceMotionQuery && typeof reduceMotionQuery.addEventListener === 'function') {
+      reduceMotionQuery.addEventListener('change', ensureVideoPlayback);
     }
-
-    // Fallback 2D canvas renderer if WebGL is unavailable
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    let rafFallback = null;
-    function renderFallback(now) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const { camZoom } = computeWarpCamera(now);
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const R = Math.max(64, Math.min(w, h) * 0.17) * camZoom;
-
-      ctx.fillStyle = root.getAttribute('data-theme') === 'light' ? '#f5f1ec' : '#050406';
-      ctx.fillRect(0, 0, w, h);
-
-      const halo = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 2.1);
-      halo.addColorStop(0, 'rgba(255, 240, 224, 0.85)');
-      halo.addColorStop(0.3, 'rgba(224, 132, 78, 0.35)');
-      halo.addColorStop(1, 'transparent');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * 2.1, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#000000';
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.fill();
-
-      const disk = ctx.createLinearGradient(cx - R * 3.4, cy, cx + R * 3.4, cy);
-      disk.addColorStop(0, 'transparent');
-      disk.addColorStop(0.5, 'rgba(255, 244, 232, 0.92)');
-      disk.addColorStop(1, 'transparent');
-      ctx.fillStyle = disk;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, R * 3.4, R * 0.08, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (!document.hidden && !(reduceMotionQuery && reduceMotionQuery.matches)) {
-        rafFallback = window.requestAnimationFrame(renderFallback);
-      }
-    }
-    rafFallback = window.requestAnimationFrame(renderFallback);
 
     return {
       triggerWarp(direction, duration) {
+        const dur = duration || 760;
         warpState = {
           active: true,
           direction: direction === 'out' ? -1 : 1,
           startTime: performance.now(),
-          duration: duration || 760,
+          duration: dur,
         };
+
+        if (video) {
+          video.classList.remove('video-warp-in', 'video-warp-out');
+          void video.offsetWidth; // restart CSS warp animation cleanly
+          video.classList.add(direction === 'out' ? 'video-warp-out' : 'video-warp-in');
+          try {
+            video.playbackRate = direction === 'out' ? 1.65 : 2.5;
+          } catch (err) {
+            // Ignore browsers restricting playbackRate
+          }
+
+          clearTimeout(warpTimer);
+          warpTimer = setTimeout(() => {
+            video.classList.remove('video-warp-in', 'video-warp-out');
+            try {
+              video.playbackRate = 1.0;
+            } catch (err) {
+              // Ignore
+            }
+          }, dur);
+        }
+
+        if (overlay && ctx && overlayRaf === null) {
+          overlayRaf = window.requestAnimationFrame(drawWarpStreaks);
+        }
       },
     };
   }

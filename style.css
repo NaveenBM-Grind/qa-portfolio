@@ -91,15 +91,112 @@ textarea {
   left: 0;
 }
 
-/* Gargantua Background & Singularity Flash */
-.gargantua-bg {
+/* Gargantua Video Stage, Warp Overlay & Singularity Flash */
+.gargantua-stage {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  pointer-events: none;
+}
+
+.gargantua-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 0, 0, 0.1) 0%,
+    rgba(0, 0, 0, 0.35) 70%,
+    rgba(0, 0, 0, 0.6) 100%
+  );
+  transition: background-color var(--transition), opacity var(--transition);
+}
+
+html[data-theme="light"] .gargantua-stage::after {
+  background: rgba(246, 241, 235, 0.8);
+}
+
+.gargantua-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform, filter, opacity;
+}
+
+html[data-theme="light"] .gargantua-video {
+  filter: saturate(0.8) contrast(0.95);
+}
+
+.warp-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
   pointer-events: none;
   display: block;
+}
+
+@keyframes videoWarpIn {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) blur(0px);
+  }
+  44% {
+    opacity: 0.92;
+    transform: scale(2.65);
+    filter: brightness(1.55) contrast(1.12) blur(4px);
+  }
+  52% {
+    opacity: 0.16;
+    transform: scale(0.76);
+    filter: brightness(1.3) blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) blur(0px);
+  }
+}
+
+@keyframes videoWarpOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) blur(0px);
+  }
+  44% {
+    opacity: 0.25;
+    transform: scale(0.76);
+    filter: brightness(1.3) blur(4px);
+  }
+  54% {
+    opacity: 0.45;
+    transform: scale(1.85);
+    filter: brightness(1.35) blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) blur(0px);
+  }
+}
+
+.gargantua-video.video-warp-in {
+  animation: videoWarpIn var(--warp-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gargantua-video.video-warp-out {
+  animation: videoWarpOut var(--warp-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .warp-flash {
@@ -1208,6 +1305,11 @@ a.contact-value:hover {
   .warp-out-back,
   .warp-in-back {
     animation-duration: 120ms !important;
+  }
+
+  .gargantua-video.video-warp-in,
+  .gargantua-video.video-warp-out {
+    animation: none !important;
   }
 
   * {
