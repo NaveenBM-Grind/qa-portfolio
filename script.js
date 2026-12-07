@@ -220,7 +220,7 @@
     const glyphs =
       'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
 
-    const zoneWords = ['WELCOME', 'TO', 'MY', 'PORTFOLIO'];
+    const zoneWords = ['Welcome', 'To', 'My', 'Portfolio'];
     const fontSize = 15;
     const stepX = 16;
     let width = 0;
@@ -228,7 +228,8 @@
     let dpr = 1;
     let columns = 0;
     let streams = [];
-    let zoneActiveCol = [-1, -1, -1, -1];
+    let nextZoneToSpawn = 0;
+    let nextZoneDelay = 0;
     let animationFrameId = null;
     let lastTime = performance.now();
 
@@ -249,7 +250,7 @@
         const w = wordInfo.word;
         wordLength = w.length;
         // Place word vertically so top-to-bottom (higher j -> lower j) spells the word cleanly
-        wordStart = 2 + Math.floor(Math.random() * Math.max(1, length - wordLength - 3));
+        wordStart = 2;
         for (let k = 0; k < wordLength; k++) {
           chars[wordStart + wordLength - 1 - k] = w[k];
         }
@@ -257,14 +258,16 @@
 
       return {
         x: colIndex * stepX + stepX * 0.5,
-        headRow: randomStart
-          ? Math.floor(Math.random() * maxRows) - length
-          : -Math.floor(Math.random() * 16),
-        speed: hasWord ? 6 + Math.random() * 5 : 7 + Math.random() * 14,
-        progress: Math.random(),
+        headRow: hasWord
+          ? (randomStart ? 4 : 0)
+          : (randomStart
+            ? Math.floor(Math.random() * maxRows) - length
+            : -Math.floor(Math.random() * 16)),
+        speed: hasWord ? 8.5 : 7 + Math.random() * 14,
+        progress: hasWord ? 0 : Math.random(),
         length,
         chars,
-        brightTip: Math.random() > 0.25,
+        brightTip: hasWord ? true : Math.random() > 0.25,
         wordZone: hasWord ? wordInfo.zoneIndex : -1,
         wordStart,
         wordLength,
@@ -282,7 +285,6 @@
       if (columns <= 0) return;
       const { startCol, endCol } = getZoneBounds(zoneIndex);
       const pickedCol = startCol + Math.floor(Math.random() * (endCol - startCol + 1));
-      zoneActiveCol[zoneIndex] = pickedCol;
       streams[pickedCol] = createStream(pickedCol, randomStart, {
         zoneIndex,
         word: zoneWords[zoneIndex],
@@ -325,10 +327,18 @@
 
       columns = Math.ceil(width / stepX);
       streams = Array.from({ length: columns }, (_, i) => createStream(i, true, null));
-      zoneActiveCol = [-1, -1, -1, -1];
+      nextZoneToSpawn = 0;
+      nextZoneDelay = 0;
       if (columns >= 4) {
-        for (let z = 0; z < zoneWords.length; z++) {
-          assignWordToZone(z, true);
+        if (reduceMotionQuery && reduceMotionQuery.matches) {
+          for (let z = 0; z < zoneWords.length; z++) {
+            assignWordToZone(z, true);
+          }
+          nextZoneToSpawn = zoneWords.length;
+        } else {
+          assignWordToZone(0, true);
+          nextZoneToSpawn = 1;
+          nextZoneDelay = 1.25;
         }
       }
     }
@@ -336,6 +346,15 @@
     function updateAndDraw(dt, animate) {
       const colors = getThemeColors();
       const maxVisibleRows = Math.ceil(height / fontSize) + 2;
+
+      if (animate && columns >= 4 && nextZoneToSpawn >= 0 && nextZoneToSpawn < zoneWords.length) {
+        nextZoneDelay -= dt;
+        if (nextZoneDelay <= 0) {
+          assignWordToZone(nextZoneToSpawn, false);
+          nextZoneToSpawn += 1;
+          nextZoneDelay = nextZoneToSpawn < zoneWords.length ? 1.25 : 0;
+        }
+      }
 
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, width, height);
@@ -372,8 +391,9 @@
           if (s.headRow - s.length > maxVisibleRows) {
             const finishedZone = s.wordZone;
             streams[i] = createStream(i, false, null);
-            if (finishedZone >= 0) {
-              assignWordToZone(finishedZone, false);
+            if (finishedZone === zoneWords.length - 1) {
+              nextZoneToSpawn = 0;
+              nextZoneDelay = 0.7;
             }
             continue;
           }
