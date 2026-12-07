@@ -220,6 +220,7 @@
     const glyphs =
       'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
 
+    const zoneWords = ['WELCOME', 'TO', 'MY', 'PORTFOLIO'];
     const fontSize = 15;
     const stepX = 16;
     let width = 0;
@@ -227,6 +228,7 @@
     let dpr = 1;
     let columns = 0;
     let streams = [];
+    let zoneActiveCol = [-1, -1, -1, -1];
     let animationFrameId = null;
     let lastTime = performance.now();
 
@@ -234,21 +236,57 @@
       return glyphs.charAt(Math.floor(Math.random() * glyphs.length));
     }
 
-    function createStream(colIndex, randomStart) {
-      const length = 10 + Math.floor(Math.random() * 20);
+    function createStream(colIndex, randomStart, wordInfo) {
+      const hasWord = Boolean(wordInfo && wordInfo.word);
+      const minLen = hasWord ? wordInfo.word.length + 7 : 10;
+      const length = minLen + Math.floor(Math.random() * 14);
       const maxRows = Math.max(20, Math.ceil(height / fontSize) + length);
       const chars = Array.from({ length }, () => randomGlyph());
+
+      let wordStart = -1;
+      let wordLength = 0;
+      if (hasWord) {
+        const w = wordInfo.word;
+        wordLength = w.length;
+        // Place word vertically so top-to-bottom (higher j -> lower j) spells the word cleanly
+        wordStart = 2 + Math.floor(Math.random() * Math.max(1, length - wordLength - 3));
+        for (let k = 0; k < wordLength; k++) {
+          chars[wordStart + wordLength - 1 - k] = w[k];
+        }
+      }
+
       return {
         x: colIndex * stepX + stepX * 0.5,
         headRow: randomStart
           ? Math.floor(Math.random() * maxRows) - length
-          : -Math.floor(Math.random() * 24),
-        speed: 7 + Math.random() * 14, // rows per second
+          : -Math.floor(Math.random() * 16),
+        speed: hasWord ? 6 + Math.random() * 5 : 7 + Math.random() * 14,
         progress: Math.random(),
         length,
         chars,
         brightTip: Math.random() > 0.25,
+        wordZone: hasWord ? wordInfo.zoneIndex : -1,
+        wordStart,
+        wordLength,
       };
+    }
+
+    function getZoneBounds(zoneIndex) {
+      const zoneCount = zoneWords.length;
+      const startCol = Math.floor((zoneIndex * columns) / zoneCount);
+      const endCol = Math.max(startCol, Math.floor(((zoneIndex + 1) * columns) / zoneCount) - 1);
+      return { startCol, endCol };
+    }
+
+    function assignWordToZone(zoneIndex, randomStart) {
+      if (columns <= 0) return;
+      const { startCol, endCol } = getZoneBounds(zoneIndex);
+      const pickedCol = startCol + Math.floor(Math.random() * (endCol - startCol + 1));
+      zoneActiveCol[zoneIndex] = pickedCol;
+      streams[pickedCol] = createStream(pickedCol, randomStart, {
+        zoneIndex,
+        word: zoneWords[zoneIndex],
+      });
     }
 
     function getThemeColors() {
@@ -259,6 +297,8 @@
           bg: '#020604',
           headColor: '#ebfff0',
           headGlow: '#00ff41',
+          wordColor: '#c8ffd6',
+          wordGlow: 'rgba(0, 255, 65, 0.7)',
           trailRgb: '0, 255, 65',
           maxAlpha: 0.92,
         };
@@ -268,6 +308,8 @@
         bg: '#f4faf6',
         headColor: '#064e3b',
         headGlow: 'rgba(16, 185, 129, 0.35)',
+        wordColor: '#065f46',
+        wordGlow: 'rgba(5, 150, 105, 0.28)',
         trailRgb: '5, 150, 105',
         maxAlpha: 0.28,
       };
@@ -282,7 +324,13 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       columns = Math.ceil(width / stepX);
-      streams = Array.from({ length: columns }, (_, i) => createStream(i, true));
+      streams = Array.from({ length: columns }, (_, i) => createStream(i, true, null));
+      zoneActiveCol = [-1, -1, -1, -1];
+      if (columns >= 4) {
+        for (let z = 0; z < zoneWords.length; z++) {
+          assignWordToZone(z, true);
+        }
+      }
     }
 
     function updateAndDraw(dt, animate) {
@@ -298,25 +346,35 @@
 
       for (let i = 0; i < streams.length; i++) {
         const s = streams[i];
+        const hasWord = s.wordZone >= 0;
 
         if (animate) {
           s.progress += dt * s.speed;
           while (s.progress >= 1) {
             s.progress -= 1;
             s.headRow += 1;
-            // Shift trail characters downward and insert a new glyph at the leading tip
-            s.chars.pop();
-            s.chars.unshift(randomGlyph());
+            if (!hasWord) {
+              // Shift trail characters downward and insert a new glyph at the leading tip
+              s.chars.pop();
+              s.chars.unshift(randomGlyph());
+            }
           }
 
-          // Subtle random character mutation inside active streams
+          // Subtle random character mutation inside active streams (skip embedded word letters)
           if (Math.random() < 0.14) {
             const idx = Math.floor(Math.random() * s.chars.length);
-            s.chars[idx] = randomGlyph();
+            const inWord = hasWord && idx >= s.wordStart && idx < s.wordStart + s.wordLength;
+            if (!inWord) {
+              s.chars[idx] = randomGlyph();
+            }
           }
 
           if (s.headRow - s.length > maxVisibleRows) {
-            streams[i] = createStream(i, false);
+            const finishedZone = s.wordZone;
+            streams[i] = createStream(i, false, null);
+            if (finishedZone >= 0) {
+              assignWordToZone(finishedZone, false);
+            }
             continue;
           }
         }
@@ -327,8 +385,16 @@
 
           const y = row * fontSize;
           const fade = Math.pow(1 - j / s.length, 1.35);
+          const isWordGlyph = hasWord && j >= s.wordStart && j < s.wordStart + s.wordLength;
 
-          if (j === 0 && s.brightTip) {
+          if (isWordGlyph) {
+            ctx.save();
+            ctx.shadowColor = colors.wordGlow;
+            ctx.shadowBlur = colors.isDark ? 8 : 2;
+            ctx.fillStyle = colors.wordColor;
+            ctx.fillText(s.chars[j], s.x, y);
+            ctx.restore();
+          } else if (j === 0 && s.brightTip) {
             ctx.save();
             ctx.shadowColor = colors.headGlow;
             ctx.shadowBlur = colors.isDark ? 10 : 4;
