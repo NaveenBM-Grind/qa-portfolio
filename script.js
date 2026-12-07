@@ -3,20 +3,35 @@
 
   const THEME_KEY = 'qa-portfolio-theme';
   const root = document.documentElement;
-  root.classList.add('js-enabled');
+  const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const themeToggle = document.getElementById('theme-toggle');
   const menuToggle = document.getElementById('menu-toggle');
   const navMenu = document.getElementById('nav-menu');
   const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  const views = Array.from(document.querySelectorAll('.portal-view'));
   const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
   const projectCards = Array.from(document.querySelectorAll('.project-card'));
   const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
   const contactForm = document.getElementById('contact-form');
+  const warpVignette = document.getElementById('warp-vignette');
   const toastEl = document.getElementById('toast');
-  const yearEl = document.getElementById('current-year');
+
+  const VIEW_DEPTH = {
+    welcome: 0,
+    hub: 1,
+    summary: 2,
+    experience: 2,
+    projects: 2,
+    skills: 2,
+    credentials: 2,
+    contact: 2,
+  };
 
   let toastTimer = null;
+  let currentViewId = 'welcome';
+  let isTransitioning = false;
+  let gargantuaWarpControl = null;
 
   function showToast(message) {
     if (!toastEl) return;
@@ -39,7 +54,7 @@
   }
 
   function initTheme() {
-    const currentTheme = root.getAttribute('data-theme') || 'light';
+    const currentTheme = root.getAttribute('data-theme') || 'dark';
     applyTheme(currentTheme);
 
     if (themeToggle) {
@@ -71,10 +86,6 @@
       menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
     });
 
-    navLinks.forEach((link) => {
-      link.addEventListener('click', closeMobileMenu);
-    });
-
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         closeMobileMenu();
@@ -88,6 +99,121 @@
         closeMobileMenu();
       }
     });
+  }
+
+  function updateActiveNav(viewId) {
+    navLinks.forEach((link) => {
+      link.classList.toggle('active', link.dataset.nav === viewId);
+    });
+  }
+
+  function getViewEl(viewId) {
+    return views.find((view) => view.dataset.view === viewId) || null;
+  }
+
+  function inferDirection(fromId, toId, explicitDirection) {
+    if (explicitDirection === 'in' || explicitDirection === 'out') {
+      return explicitDirection;
+    }
+    const fromDepth = VIEW_DEPTH[fromId] ?? 0;
+    const toDepth = VIEW_DEPTH[toId] ?? 0;
+    return toDepth < fromDepth ? 'out' : 'in';
+  }
+
+  function navigateTo(targetId, options = {}) {
+    if (!Object.prototype.hasOwnProperty.call(VIEW_DEPTH, targetId)) return;
+    if (targetId === currentViewId || isTransitioning) {
+      closeMobileMenu();
+      return;
+    }
+
+    const fromEl = getViewEl(currentViewId);
+    const toEl = getViewEl(targetId);
+    if (!fromEl || !toEl) return;
+
+    closeMobileMenu();
+
+    const direction = inferDirection(currentViewId, targetId, options.direction);
+    const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+    const warpDuration = reduced ? 120 : 580;
+
+    if (options.updateHistory !== false) {
+      const nextHash = `#${targetId}`;
+      if (window.location.hash !== nextHash) {
+        try {
+          window.history.pushState({ viewId: targetId }, '', nextHash);
+        } catch (err) {
+          window.location.hash = nextHash;
+        }
+      }
+    }
+
+    isTransitioning = true;
+    currentViewId = targetId;
+    updateActiveNav(targetId);
+
+    if (gargantuaWarpControl && !reduced) {
+      gargantuaWarpControl.triggerWarp(direction);
+    }
+
+    if (warpVignette && !reduced) {
+      warpVignette.classList.add('is-warping');
+    }
+
+    // Prepare incoming view
+    toEl.hidden = false;
+    toEl.classList.remove('warp-out-forward', 'warp-out-back', 'warp-in-forward', 'warp-in-back', 'is-leaving');
+    fromEl.classList.remove('warp-in-forward', 'warp-in-back', 'warp-out-forward', 'warp-out-back');
+
+    fromEl.classList.add('is-leaving', direction === 'in' ? 'warp-out-forward' : 'warp-out-back');
+    toEl.classList.add('is-active', direction === 'in' ? 'warp-in-forward' : 'warp-in-back');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+
+    window.setTimeout(() => {
+      fromEl.hidden = true;
+      fromEl.classList.remove('is-active', 'is-leaving', 'warp-out-forward', 'warp-out-back');
+      toEl.classList.remove('warp-in-forward', 'warp-in-back');
+
+      if (warpVignette) {
+        warpVignette.classList.remove('is-warping');
+      }
+      isTransitioning = false;
+    }, warpDuration);
+  }
+
+  function initPortalRouter() {
+    document.addEventListener('click', (event) => {
+      const trigger = event.target instanceof Element ? event.target.closest('[data-nav]') : null;
+      if (!trigger) return;
+      const targetId = trigger.getAttribute('data-nav');
+      const explicitDir = trigger.getAttribute('data-direction');
+      if (targetId) {
+        navigateTo(targetId, { direction: explicitDir });
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      const hashView = window.location.hash.replace('#', '') || 'welcome';
+      if (Object.prototype.hasOwnProperty.call(VIEW_DEPTH, hashView)) {
+        navigateTo(hashView, { updateHistory: false });
+      }
+    });
+
+    const initialHash = window.location.hash.replace('#', '');
+    if (initialHash && Object.prototype.hasOwnProperty.call(VIEW_DEPTH, initialHash) && initialHash !== 'welcome') {
+      const welcomeEl = getViewEl('welcome');
+      const targetEl = getViewEl(initialHash);
+      if (welcomeEl && targetEl) {
+        welcomeEl.hidden = true;
+        welcomeEl.classList.remove('is-active');
+        targetEl.hidden = false;
+        targetEl.classList.add('is-active');
+        currentViewId = initialHash;
+        updateActiveNav(initialHash);
+      }
+    } else {
+      updateActiveNav('welcome');
+    }
   }
 
   function initProjectFilters() {
@@ -167,109 +293,83 @@
     });
   }
 
-  function initActiveNavOnScroll() {
-    const sections = Array.from(document.querySelectorAll('main section[id]'));
-    if (!sections.length || !('IntersectionObserver' in window)) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const id = entry.target.getAttribute('id');
-          navLinks.forEach((link) => {
-            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
-          });
-        });
-      },
-      { rootMargin: '-30% 0px -60% 0px' }
-    );
-
-    sections.forEach((section) => observer.observe(section));
-  }
-
-  function initScrollReveal() {
-    const revealEls = Array.from(document.querySelectorAll('.reveal'));
-    if (!revealEls.length) return;
-
-    if (!('IntersectionObserver' in window)) {
-      revealEls.forEach((el) => el.classList.add('is-visible'));
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries, obs) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('is-visible');
-          obs.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.1 }
-    );
-
-    revealEls.forEach((el) => observer.observe(el));
-  }
-
-  function initMatrixRainBackground() {
-    const canvas = document.getElementById('matrix-bg');
-    if (!canvas) return;
+  function initGargantuaBackground() {
+    const canvas = document.getElementById('gargantua-bg');
+    if (!canvas) return null;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
 
-    const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    const glyphs =
-      'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
-
-    const fontSize = 15;
-    const stepX = 16;
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let columns = 0;
-    let streams = [];
     let animationFrameId = null;
     let lastTime = performance.now();
+    let elapsed = 0;
 
-    function randomGlyph() {
-      return glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+    // Warp state for portal zoom-in / zoom-out transitions
+    let warpPulse = 0;
+    let warpDirection = 1; // +1 forward (zoom in), -1 backward (zoom out)
+
+    function seeded(index) {
+      const x = Math.sin(index * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
     }
 
-    function createStream(colIndex, randomStart) {
-      const length = 10 + Math.floor(Math.random() * 20);
-      const maxRows = Math.max(20, Math.ceil(height / fontSize) + length);
-      const chars = Array.from({ length }, () => randomGlyph());
+    const stars = Array.from({ length: 190 }, (_, i) => {
+      const angle = seeded(i + 1) * Math.PI * 2;
+      const dist = 0.08 + Math.pow(seeded(i + 201), 0.72) * 0.92;
       return {
-        x: colIndex * stepX + stepX * 0.5,
-        headRow: randomStart
-          ? Math.floor(Math.random() * maxRows) - length
-          : -Math.floor(Math.random() * 24),
-        speed: 7 + Math.random() * 14, // rows per second
-        progress: Math.random(),
-        length,
-        chars,
-        brightTip: Math.random() > 0.25,
+        angle,
+        dist,
+        size: 0.55 + seeded(i + 401) * 1.4,
+        alpha: 0.25 + seeded(i + 601) * 0.65,
+        twinkleSpeed: 0.6 + seeded(i + 801) * 1.8,
+        phase: seeded(i + 1001) * Math.PI * 2,
       };
-    }
+    });
 
-    function getThemeColors() {
+    const diskParticles = Array.from({ length: 240 }, (_, i) => ({
+      angle: seeded(i + 1200) * Math.PI * 2,
+      band: seeded(i + 1400),
+      speed: 0.18 + (1 - seeded(i + 1400)) * 0.42,
+      len: 0.08 + seeded(i + 1600) * 0.22,
+      thickness: 0.6 + seeded(i + 1800) * 1.9,
+      brightness: 0.22 + seeded(i + 2000) * 0.65,
+    }));
+
+    function getPalette() {
       const isDark = root.getAttribute('data-theme') === 'dark';
       if (isDark) {
         return {
           isDark: true,
-          bg: '#020604',
-          headColor: '#ebfff0',
-          headGlow: '#00ff41',
-          trailRgb: '0, 255, 65',
-          maxAlpha: 0.92,
+          bgCenter: '#160d0b',
+          bgEdge: '#040305',
+          starRgb: '255, 240, 224',
+          ambientGlow: 'rgba(225, 145, 98, 0.22)',
+          haloOuter: 'rgba(182, 94, 58, 0.14)',
+          haloMid: 'rgba(246, 194, 156, 0.52)',
+          haloInner: 'rgba(255, 246, 236, 0.92)',
+          diskOuter: 'rgba(150, 62, 34, 0.12)',
+          diskMid: 'rgba(235, 148, 98, 0.58)',
+          diskCore: 'rgba(255, 245, 235, 0.95)',
+          photonRing: 'rgba(255, 248, 240, 0.96)',
+          shadowCore: '#000000',
         };
       }
       return {
         isDark: false,
-        bg: '#f4faf6',
-        headColor: '#064e3b',
-        headGlow: 'rgba(16, 185, 129, 0.35)',
-        trailRgb: '5, 150, 105',
-        maxAlpha: 0.28,
+        bgCenter: '#f8f3ee',
+        bgEdge: '#ebe3da',
+        starRgb: '122, 76, 44',
+        ambientGlow: 'rgba(180, 112, 64, 0.14)',
+        haloOuter: 'rgba(154, 91, 37, 0.08)',
+        haloMid: 'rgba(186, 118, 66, 0.24)',
+        haloInner: 'rgba(130, 72, 34, 0.42)',
+        diskOuter: 'rgba(154, 91, 37, 0.06)',
+        diskMid: 'rgba(176, 108, 56, 0.28)',
+        diskCore: 'rgba(116, 60, 26, 0.5)',
+        photonRing: 'rgba(92, 46, 18, 0.62)',
+        shadowCore: '#140f0c',
       };
     }
 
@@ -280,76 +380,214 @@
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      columns = Math.ceil(width / stepX);
-      streams = Array.from({ length: columns }, (_, i) => createStream(i, true));
     }
 
-    function updateAndDraw(dt, animate) {
-      const colors = getThemeColors();
-      const maxVisibleRows = Math.ceil(height / fontSize) + 2;
+    function drawStarfield(p, cx, cy, maxSpan, shadowR) {
+      const streakLength = warpPulse * 78;
+      for (const s of stars) {
+        // Subtle inward gravitational drift + warp surge
+        const drift = (s.dist - ((elapsed * 0.004) % 1) + 1) % 1;
+        const r = drift * maxSpan;
+        if (r < shadowR * 1.08) continue;
 
-      ctx.fillStyle = colors.bg;
-      ctx.fillRect(0, 0, width, height);
+        const x = cx + Math.cos(s.angle) * r;
+        const y = cy + Math.sin(s.angle) * r;
+        const twinkle = 0.65 + 0.35 * Math.sin(elapsed * s.twinkleSpeed + s.phase);
+        const alpha = (p.isDark ? s.alpha : s.alpha * 0.45) * twinkle;
 
-      ctx.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-
-      for (let i = 0; i < streams.length; i++) {
-        const s = streams[i];
-
-        if (animate) {
-          s.progress += dt * s.speed;
-          while (s.progress >= 1) {
-            s.progress -= 1;
-            s.headRow += 1;
-            // Shift trail characters downward and insert a new glyph at the leading tip
-            s.chars.pop();
-            s.chars.unshift(randomGlyph());
-          }
-
-          // Subtle random character mutation inside active streams
-          if (Math.random() < 0.14) {
-            const idx = Math.floor(Math.random() * s.chars.length);
-            s.chars[idx] = randomGlyph();
-          }
-
-          if (s.headRow - s.length > maxVisibleRows) {
-            streams[i] = createStream(i, false);
-            continue;
-          }
-        }
-
-        for (let j = 0; j < s.length; j++) {
-          const row = s.headRow - j;
-          if (row < -1 || row > maxVisibleRows) continue;
-
-          const y = row * fontSize;
-          const fade = Math.pow(1 - j / s.length, 1.35);
-
-          if (j === 0 && s.brightTip) {
-            ctx.save();
-            ctx.shadowColor = colors.headGlow;
-            ctx.shadowBlur = colors.isDark ? 10 : 4;
-            ctx.fillStyle = colors.headColor;
-            ctx.fillText(s.chars[j], s.x, y);
-            ctx.restore();
-          } else {
-            const alpha = Math.max(0.03, fade * colors.maxAlpha);
-            ctx.fillStyle = `rgba(${colors.trailRgb}, ${alpha.toFixed(3)})`;
-            ctx.fillText(s.chars[j], s.x, y);
-          }
+        if (streakLength > 2) {
+          const tailR = Math.max(shadowR * 1.06, r - streakLength * warpDirection * (0.4 + drift));
+          const tx = cx + Math.cos(s.angle) * tailR;
+          const ty = cy + Math.sin(s.angle) * tailR;
+          ctx.strokeStyle = `rgba(${p.starRgb}, ${Math.min(0.9, alpha + warpPulse * 0.45).toFixed(3)})`;
+          ctx.lineWidth = s.size * (1 + warpPulse * 0.6);
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = `rgba(${p.starRgb}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, s.size, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     }
 
-    function renderFrame(now) {
-      const dt = Math.min(0.06, (now - lastTime) / 1000);
-      lastTime = now;
-      const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+    function drawLensingHalos(p, cx, cy, R) {
+      // Soft atmospheric corona behind Gargantua
+      const corona = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 3.3);
+      corona.addColorStop(0, p.ambientGlow);
+      corona.addColorStop(0.45, p.haloOuter);
+      corona.addColorStop(1, 'transparent');
+      ctx.fillStyle = corona;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 3.3, 0, Math.PI * 2);
+      ctx.fill();
 
-      updateAndDraw(dt, !reduced);
+      // Upper gravitational lensing arch (brighter far-side accretion light bent above)
+      const upperOuter = R * 1.72;
+      const upperGrad = ctx.createRadialGradient(cx, cy - R * 0.04, R * 0.96, cx, cy - R * 0.04, upperOuter);
+      upperGrad.addColorStop(0, p.haloInner);
+      upperGrad.addColorStop(0.28, p.haloMid);
+      upperGrad.addColorStop(0.7, p.haloOuter);
+      upperGrad.addColorStop(1, 'transparent');
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - R * 0.03, upperOuter, upperOuter * 0.96, 0, Math.PI, Math.PI * 2);
+      ctx.fillStyle = upperGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // Lower gravitational lensing arch (bent beneath the shadow)
+      const lowerOuter = R * 1.56;
+      const lowerGrad = ctx.createRadialGradient(cx, cy + R * 0.04, R * 0.96, cx, cy + R * 0.04, lowerOuter);
+      lowerGrad.addColorStop(0, p.haloInner);
+      lowerGrad.addColorStop(0.24, p.haloMid);
+      lowerGrad.addColorStop(0.68, p.haloOuter);
+      lowerGrad.addColorStop(1, 'transparent');
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + R * 0.03, lowerOuter, lowerOuter * 0.94, 0, 0, Math.PI);
+      ctx.fillStyle = lowerGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // Rotating faint lensing filament arcs around top and bottom
+      ctx.save();
+      for (let i = 0; i < 28; i++) {
+        const radius = R * (1.04 + (i / 28) * 0.55);
+        const rot = elapsed * (0.22 + (i % 5) * 0.05) + i * 0.9;
+        const arcAlpha = (1 - i / 28) * (p.isDark ? 0.24 : 0.14);
+        ctx.strokeStyle = `rgba(${p.isDark ? '255, 224, 198' : '140, 82, 42'}, ${arcAlpha.toFixed(3)})`;
+        ctx.lineWidth = 1.1 + (i % 3) * 0.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, rot, rot + 0.95);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawEventHorizon(p, cx, cy, R) {
+      // Crisp pitch-black event horizon sphere
+      ctx.fillStyle = p.shadowCore;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Thin razor-sharp photon ring surrounding the shadow
+      ctx.save();
+      ctx.shadowColor = p.photonRing;
+      ctx.shadowBlur = p.isDark ? 16 : 6;
+      ctx.strokeStyle = p.photonRing;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAccretionDisk(p, cx, cy, R) {
+      // Wide tapered equatorial accretion disk slicing across the front of Gargantua
+      const diskSpanX = R * 3.75;
+      const diskThicknessY = R * 0.26;
+
+      // Outer misty orange-rust wings
+      const wingGrad = ctx.createRadialGradient(cx - R * 0.15, cy, R * 0.2, cx, cy, diskSpanX);
+      wingGrad.addColorStop(0, p.diskCore);
+      wingGrad.addColorStop(0.28, p.diskMid);
+      wingGrad.addColorStop(0.62, p.diskOuter);
+      wingGrad.addColorStop(1, 'transparent');
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, 0.12);
+      ctx.fillStyle = wingGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, diskSpanX, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Relativistic bright core equatorial band across the front face
+      const bandGrad = ctx.createLinearGradient(cx - diskSpanX * 0.9, cy, cx + diskSpanX * 0.9, cy);
+      bandGrad.addColorStop(0, 'transparent');
+      bandGrad.addColorStop(0.18, p.diskMid);
+      bandGrad.addColorStop(0.45, p.diskCore);
+      bandGrad.addColorStop(0.55, p.diskCore);
+      bandGrad.addColorStop(0.82, p.diskMid);
+      bandGrad.addColorStop(1, 'transparent');
+
+      ctx.save();
+      ctx.shadowColor = p.diskCore;
+      ctx.shadowBlur = p.isDark ? 18 : 6;
+      ctx.fillStyle = bandGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, diskSpanX * 0.92, diskThicknessY * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Swirling plasma filaments orbiting horizontally around the disk
+      ctx.save();
+      for (const part of diskParticles) {
+        const theta = part.angle + elapsed * part.speed;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        // Only draw front-half particles clearly across the sphere, back-half muted behind outer wings
+        const radiusX = R * (1.08 + part.band * 2.45);
+        const radiusY = R * (0.04 + part.band * 0.08);
+        const x = cx + cosT * radiusX;
+        const y = cy + sinT * radiusY;
+
+        if (sinT < 0 && Math.abs(x - cx) < R * 0.96) continue;
+
+        const dopplerBoost = cosT < 0 ? 1.15 : 0.85;
+        const alpha = Math.min(0.85, part.brightness * dopplerBoost * (p.isDark ? 0.68 : 0.32));
+        const arcW = R * part.len;
+
+        ctx.strokeStyle = `rgba(${p.isDark ? '255, 226, 198' : '154, 91, 37'}, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = part.thickness;
+        ctx.beginPath();
+        ctx.moveTo(x - arcW * 0.5, y);
+        ctx.lineTo(x + arcW * 0.5, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderFrame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+      if (!reduced) {
+        elapsed += dt;
+        warpPulse = Math.max(0, warpPulse - dt * 1.75);
+      } else {
+        warpPulse = 0;
+      }
+
+      const palette = getPalette();
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const maxSpan = Math.hypot(width, height) * 0.62;
+
+      const warpScale = 1 + warpDirection * warpPulse * 0.34;
+      const baseRadius = Math.max(62, Math.min(width, height) * 0.165);
+      const R = baseRadius * warpScale;
+
+      // Space radial backdrop
+      const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.5, cx, cy, maxSpan * 1.15);
+      bgGrad.addColorStop(0, palette.bgCenter);
+      bgGrad.addColorStop(1, palette.bgEdge);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      drawStarfield(palette, cx, cy, maxSpan, R);
+      drawLensingHalos(palette, cx, cy, R);
+      drawEventHorizon(palette, cx, cy, R);
+      drawAccretionDisk(palette, cx, cy, R);
 
       if (!reduced && !document.hidden) {
         animationFrameId = window.requestAnimationFrame(renderFrame);
@@ -390,18 +628,20 @@
         startLoop();
       }
     });
-  }
 
-  if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
+    return {
+      triggerWarp(direction) {
+        warpDirection = direction === 'out' ? -1 : 1;
+        warpPulse = 1;
+      },
+    };
   }
 
   initTheme();
-  initMatrixRainBackground();
+  gargantuaWarpControl = initGargantuaBackground();
+  initPortalRouter();
   initMobileMenu();
   initProjectFilters();
   initCopyButtons();
   initContactForm();
-  initActiveNavOnScroll();
-  initScrollReveal();
 })();
