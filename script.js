@@ -392,12 +392,89 @@
     });
   }
 
+  function initButtonGlitchEffect() {
+    const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    const glitchGlyphs = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ01#$%&*<>';
+    const buttons = Array.from(document.querySelectorAll('.nav-link, .btn, .filter-btn, .copy-btn'));
+
+    function getTextContainer(el) {
+      const span = el.querySelector('span');
+      if (span) return span;
+      return el;
+    }
+
+    buttons.forEach((button) => {
+      const target = getTextContainer(button);
+      if (!target || target.children.length > 0) return;
+
+      const originalText = target.textContent.trim();
+      if (!originalText) return;
+      target.dataset.glitchOriginal = originalText;
+
+      let rafId = null;
+
+      function restoreText() {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (button.classList.contains('copy-btn') && target.textContent === 'Copied') {
+          return;
+        }
+        target.textContent = target.dataset.glitchOriginal || originalText;
+      }
+
+      function runScramble() {
+        if (reduceMotionQuery && reduceMotionQuery.matches) return;
+        if (button.classList.contains('copy-btn') && target.textContent === 'Copied') return;
+
+        const base = target.dataset.glitchOriginal || originalText;
+        const duration = 280;
+        const start = performance.now();
+
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+        }
+
+        function step(now) {
+          const progress = Math.min(1, (now - start) / duration);
+          const resolvedCount = Math.floor(progress * base.length);
+
+          let out = '';
+          for (let i = 0; i < base.length; i++) {
+            const ch = base[i];
+            if (i < resolvedCount || ch === ' ') {
+              out += ch;
+            } else {
+              out += glitchGlyphs.charAt(Math.floor(Math.random() * glitchGlyphs.length));
+            }
+          }
+          target.textContent = out;
+
+          if (progress < 1) {
+            rafId = window.requestAnimationFrame(step);
+          } else {
+            target.textContent = base;
+            rafId = null;
+          }
+        }
+
+        rafId = window.requestAnimationFrame(step);
+      }
+
+      button.addEventListener('mouseenter', runScramble);
+      button.addEventListener('focus', runScramble);
+      button.addEventListener('mouseleave', restoreText);
+    });
+  }
+
   if (yearEl) {
     yearEl.textContent = String(new Date().getFullYear());
   }
 
   initTheme();
   initMatrixRainBackground();
+  initButtonGlitchEffect();
   initMobileMenu();
   initProjectFilters();
   initCopyButtons();

@@ -1032,6 +1032,101 @@ a.contact-value:hover {
   transform: translateY(0);
 }
 
+/* Matrix Button Hover Glitch */
+.nav-link,
+.btn,
+.filter-btn,
+.copy-btn,
+.theme-toggle,
+.menu-toggle {
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-link::after,
+.btn::after,
+.filter-btn::after,
+.copy-btn::after,
+.theme-toggle::after,
+.menu-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -40% 0;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 255, 65, 0.14) 2px,
+    rgba(0, 255, 65, 0.14) 4px
+  );
+  transform: translateY(-30%);
+}
+
+@keyframes matrixButtonGlitch {
+  0% {
+    transform: translate(0, 0) skewX(0deg);
+    text-shadow: none;
+  }
+  20% {
+    transform: translate(-2px, 0) skewX(-5deg);
+    text-shadow: 2px 0 rgba(0, 255, 65, 0.85), -2px 0 rgba(56, 189, 248, 0.75);
+  }
+  40% {
+    transform: translate(2px, -1px) skewX(4deg);
+    text-shadow: -2px 0 rgba(0, 255, 65, 0.9), 2px 0 rgba(56, 189, 248, 0.8);
+  }
+  60% {
+    transform: translate(-1px, 1px) skewX(-3deg);
+    text-shadow: 1px 0 rgba(0, 255, 65, 0.75), -1px 0 rgba(16, 185, 129, 0.7);
+  }
+  80% {
+    transform: translate(1px, 0) skewX(2deg);
+    text-shadow: -1px 0 rgba(0, 255, 65, 0.65);
+  }
+  100% {
+    transform: translateY(-1px) skewX(0deg);
+    text-shadow: 0 0 10px rgba(0, 255, 65, 0.45);
+  }
+}
+
+@keyframes matrixScanSweep {
+  0% {
+    opacity: 0.75;
+    transform: translateY(-45%);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translateY(35%);
+  }
+}
+
+.nav-link:hover,
+.btn:hover,
+.filter-btn:hover,
+.copy-btn:hover,
+.theme-toggle:hover,
+.menu-toggle:hover,
+.nav-link:focus-visible,
+.btn:focus-visible,
+.filter-btn:focus-visible,
+.copy-btn:focus-visible,
+.theme-toggle:focus-visible,
+.menu-toggle:focus-visible {
+  animation: matrixButtonGlitch 280ms steps(2, end) forwards;
+  box-shadow: 0 0 16px rgba(0, 255, 65, 0.28), inset 0 0 10px rgba(0, 255, 65, 0.12);
+}
+
+.nav-link:hover::after,
+.btn:hover::after,
+.filter-btn:hover::after,
+.copy-btn:hover::after,
+.theme-toggle:hover::after,
+.menu-toggle:hover::after {
+  animation: matrixScanSweep 420ms linear infinite alternate;
+}
+
 /* Subtle Reveal */
 .reveal {
   opacity: 1;
@@ -1056,6 +1151,7 @@ a.contact-value:hover {
 
   * {
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 
