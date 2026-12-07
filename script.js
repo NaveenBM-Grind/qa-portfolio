@@ -412,31 +412,63 @@
       target.dataset.glitchOriginal = originalText;
 
       let rafId = null;
+      let hoverInterval = null;
+      let isActive = false;
 
-      function restoreText() {
+      function isShowingCopied() {
+        return button.classList.contains('copy-btn') && target.textContent === 'Copied';
+      }
+
+      function stopGlitch() {
+        isActive = false;
         if (rafId !== null) {
           window.cancelAnimationFrame(rafId);
           rafId = null;
         }
-        if (button.classList.contains('copy-btn') && target.textContent === 'Copied') {
-          return;
+        if (hoverInterval !== null) {
+          window.clearInterval(hoverInterval);
+          hoverInterval = null;
         }
-        target.textContent = target.dataset.glitchOriginal || originalText;
+        if (!isShowingCopied()) {
+          target.textContent = target.dataset.glitchOriginal || originalText;
+        }
       }
 
-      function runScramble() {
-        if (reduceMotionQuery && reduceMotionQuery.matches) return;
-        if (button.classList.contains('copy-btn') && target.textContent === 'Copied') return;
+      function runContinuousTick() {
+        if (!isActive || (reduceMotionQuery && reduceMotionQuery.matches)) return;
+        if (isShowingCopied()) return;
 
         const base = target.dataset.glitchOriginal || originalText;
-        const duration = 280;
+        const chars = base.split('');
+        const nonSpaceIndices = [];
+        for (let i = 0; i < chars.length; i++) {
+          if (chars[i] !== ' ') nonSpaceIndices.push(i);
+        }
+        if (!nonSpaceIndices.length) return;
+
+        // Glitch 1 to 3 characters continuously while cursor stays on button
+        const count = Math.min(nonSpaceIndices.length, 1 + Math.floor(Math.random() * 3));
+        for (let n = 0; n < count; n++) {
+          const pick = nonSpaceIndices[Math.floor(Math.random() * nonSpaceIndices.length)];
+          chars[pick] = glitchGlyphs.charAt(Math.floor(Math.random() * glitchGlyphs.length));
+        }
+        target.textContent = chars.join('');
+      }
+
+      function startGlitch() {
+        if (reduceMotionQuery && reduceMotionQuery.matches) return;
+        if (isShowingCopied()) return;
+
+        stopGlitch();
+        isActive = true;
+
+        const base = target.dataset.glitchOriginal || originalText;
+        const duration = 240;
         const start = performance.now();
 
-        if (rafId !== null) {
-          window.cancelAnimationFrame(rafId);
-        }
-
         function step(now) {
+          if (!isActive || isShowingCopied()) return;
+
           const progress = Math.min(1, (now - start) / duration);
           const resolvedCount = Math.floor(progress * base.length);
 
@@ -454,17 +486,20 @@
           if (progress < 1) {
             rafId = window.requestAnimationFrame(step);
           } else {
-            target.textContent = base;
             rafId = null;
+            if (isActive && hoverInterval === null) {
+              hoverInterval = window.setInterval(runContinuousTick, 85);
+            }
           }
         }
 
         rafId = window.requestAnimationFrame(step);
       }
 
-      button.addEventListener('mouseenter', runScramble);
-      button.addEventListener('focus', runScramble);
-      button.addEventListener('mouseleave', restoreText);
+      button.addEventListener('mouseenter', startGlitch);
+      button.addEventListener('focus', startGlitch);
+      button.addEventListener('mouseleave', stopGlitch);
+      button.addEventListener('blur', stopGlitch);
     });
   }
 
