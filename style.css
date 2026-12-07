@@ -308,8 +308,8 @@ html[data-theme="dark"] .btn-primary {
 }
 
 .section-alt {
-  background-color: var(--bg-alt);
-  border-block: 1px solid var(--border);
+  background-color: transparent;
+  border-block: none;
 }
 
 .section-header {
@@ -981,10 +981,8 @@ a.contact-value:hover {
 /* Footer */
 .site-footer {
   padding-block: 1.75rem;
-  border-top: 1px solid var(--border);
-  background-color: var(--header-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border-top: none;
+  background-color: transparent;
   font-size: 0.88rem;
   color: var(--text-muted);
 }
