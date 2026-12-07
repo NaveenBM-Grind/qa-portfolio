@@ -3,33 +3,20 @@
 
   const THEME_KEY = 'qa-portfolio-theme';
   const root = document.documentElement;
-  const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  root.classList.add('js-enabled');
 
-  const floatingControls = document.getElementById('floating-controls');
   const themeToggle = document.getElementById('theme-toggle');
-  const views = Array.from(document.querySelectorAll('.portal-view'));
+  const menuToggle = document.getElementById('menu-toggle');
+  const navMenu = document.getElementById('nav-menu');
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
   const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
   const projectCards = Array.from(document.querySelectorAll('.project-card'));
   const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
   const contactForm = document.getElementById('contact-form');
-  const warpFlash = document.getElementById('warp-flash');
   const toastEl = document.getElementById('toast');
-
-  const VIEW_DEPTH = {
-    welcome: 0,
-    hub: 1,
-    summary: 2,
-    experience: 2,
-    projects: 2,
-    skills: 2,
-    credentials: 2,
-    contact: 2,
-  };
+  const yearEl = document.getElementById('current-year');
 
   let toastTimer = null;
-  let currentViewId = 'welcome';
-  let isTransitioning = false;
-  let gargantuaControl = null;
 
   function showToast(message) {
     if (!toastEl) return;
@@ -52,7 +39,7 @@
   }
 
   function initTheme() {
-    const currentTheme = root.getAttribute('data-theme') || 'dark';
+    const currentTheme = root.getAttribute('data-theme') || 'light';
     applyTheme(currentTheme);
 
     if (themeToggle) {
@@ -68,114 +55,39 @@
     }
   }
 
-  function syncFloatingControls(viewId) {
-    if (!floatingControls) return;
-    floatingControls.hidden = viewId === 'welcome';
+  function closeMobileMenu() {
+    if (!navMenu || !menuToggle) return;
+    navMenu.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', 'Open navigation menu');
   }
 
-  function getViewEl(viewId) {
-    return views.find((view) => view.dataset.view === viewId) || null;
-  }
+  function initMobileMenu() {
+    if (!menuToggle || !navMenu) return;
 
-  function inferDirection(fromId, toId, explicitDirection) {
-    if (explicitDirection === 'in' || explicitDirection === 'out') {
-      return explicitDirection;
-    }
-    const fromDepth = VIEW_DEPTH[fromId] ?? 0;
-    const toDepth = VIEW_DEPTH[toId] ?? 0;
-    return toDepth < fromDepth ? 'out' : 'in';
-  }
+    menuToggle.addEventListener('click', () => {
+      const isOpen = navMenu.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    });
 
-  function navigateTo(targetId, options = {}) {
-    if (!Object.prototype.hasOwnProperty.call(VIEW_DEPTH, targetId)) return;
-    if (targetId === currentViewId || isTransitioning) return;
+    navLinks.forEach((link) => {
+      link.addEventListener('click', closeMobileMenu);
+    });
 
-    const fromEl = getViewEl(currentViewId);
-    const toEl = getViewEl(targetId);
-    if (!fromEl || !toEl) return;
-
-    const direction = inferDirection(currentViewId, targetId, options.direction);
-    const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
-    const warpDuration = reduced ? 120 : 760;
-
-    if (options.updateHistory !== false) {
-      const nextHash = `#${targetId}`;
-      if (window.location.hash !== nextHash) {
-        try {
-          window.history.pushState({ viewId: targetId }, '', nextHash);
-        } catch (err) {
-          window.location.hash = nextHash;
-        }
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeMobileMenu();
       }
-    }
+    });
 
-    isTransitioning = true;
-    currentViewId = targetId;
-    syncFloatingControls(targetId);
-
-    if (gargantuaControl && !reduced) {
-      gargantuaControl.triggerWarp(direction, warpDuration);
-    }
-
-    if (warpFlash && !reduced) {
-      window.setTimeout(() => {
-        warpFlash.classList.add('is-warping');
-      }, 150);
-      window.setTimeout(() => {
-        warpFlash.classList.remove('is-warping');
-      }, 450);
-    }
-
-    toEl.hidden = false;
-    toEl.classList.remove('warp-out-forward', 'warp-out-back', 'warp-in-forward', 'warp-in-back', 'is-leaving');
-    fromEl.classList.remove('warp-in-forward', 'warp-in-back', 'warp-out-forward', 'warp-out-back');
-
-    fromEl.classList.add('is-leaving', direction === 'in' ? 'warp-out-forward' : 'warp-out-back');
-    toEl.classList.add('is-active', direction === 'in' ? 'warp-in-forward' : 'warp-in-back');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-
-    window.setTimeout(() => {
-      fromEl.hidden = true;
-      fromEl.classList.remove('is-active', 'is-leaving', 'warp-out-forward', 'warp-out-back');
-      toEl.classList.remove('warp-in-forward', 'warp-in-back');
-      if (warpFlash) {
-        warpFlash.classList.remove('is-warping');
-      }
-      isTransitioning = false;
-    }, warpDuration);
-  }
-
-  function initPortalRouter() {
     document.addEventListener('click', (event) => {
-      const trigger = event.target instanceof Element ? event.target.closest('[data-nav]') : null;
-      if (!trigger) return;
-      const targetId = trigger.getAttribute('data-nav');
-      const explicitDir = trigger.getAttribute('data-direction');
-      if (targetId) {
-        navigateTo(targetId, { direction: explicitDir });
+      if (!navMenu.classList.contains('open')) return;
+      const target = event.target;
+      if (target instanceof Node && !navMenu.contains(target) && !menuToggle.contains(target)) {
+        closeMobileMenu();
       }
     });
-
-    window.addEventListener('popstate', () => {
-      const hashView = window.location.hash.replace('#', '') || 'welcome';
-      if (Object.prototype.hasOwnProperty.call(VIEW_DEPTH, hashView)) {
-        navigateTo(hashView, { updateHistory: false });
-      }
-    });
-
-    const initialHash = window.location.hash.replace('#', '');
-    if (initialHash && Object.prototype.hasOwnProperty.call(VIEW_DEPTH, initialHash) && initialHash !== 'welcome') {
-      const welcomeEl = getViewEl('welcome');
-      const targetEl = getViewEl(initialHash);
-      if (welcomeEl && targetEl) {
-        welcomeEl.hidden = true;
-        welcomeEl.classList.remove('is-active');
-        targetEl.hidden = false;
-        targetEl.classList.add('is-active');
-        currentViewId = initialHash;
-      }
-    }
-    syncFloatingControls(currentViewId);
   }
 
   function initProjectFilters() {
@@ -255,172 +167,241 @@
     });
   }
 
-  function initGargantuaBackground() {
-    const video = document.getElementById('gargantua-video');
-    const overlay = document.getElementById('warp-overlay');
-    const ctx = overlay ? overlay.getContext('2d') : null;
+  function initActiveNavOnScroll() {
+    const sections = Array.from(document.querySelectorAll('main section[id]'));
+    if (!sections.length || !('IntersectionObserver' in window)) return;
 
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const id = entry.target.getAttribute('id');
+          navLinks.forEach((link) => {
+            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+          });
+        });
+      },
+      { rootMargin: '-30% 0px -60% 0px' }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+  }
+
+  function initScrollReveal() {
+    const revealEls = Array.from(document.querySelectorAll('.reveal'));
+    if (!revealEls.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      revealEls.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.1 }
+    );
+
+    revealEls.forEach((el) => observer.observe(el));
+  }
+
+  function initMatrixRainBackground() {
+    const canvas = document.getElementById('matrix-bg');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reduceMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    const glyphs =
+      'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
+
+    const fontSize = 15;
+    const stepX = 16;
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let warpTimer = null;
-    let overlayRaf = null;
-    let warpState = {
-      active: false,
-      direction: 1,
-      startTime: 0,
-      duration: 760,
-    };
+    let columns = 0;
+    let streams = [];
+    let animationFrameId = null;
+    let lastTime = performance.now();
 
-    const streaks = Array.from({ length: 110 }, (_, i) => {
-      const seed = (n) => {
-        const x = Math.sin((i + 1) * n * 12.9898) * 43758.5453;
-        return x - Math.floor(x);
-      };
+    function randomGlyph() {
+      return glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+    }
+
+    function createStream(colIndex, randomStart) {
+      const length = 10 + Math.floor(Math.random() * 20);
+      const maxRows = Math.max(20, Math.ceil(height / fontSize) + length);
+      const chars = Array.from({ length }, () => randomGlyph());
       return {
-        angle: seed(1.3) * Math.PI * 2,
-        innerR: 0.08 + seed(2.7) * 0.35,
-        speed: 0.55 + seed(4.1) * 1.15,
-        width: 0.8 + seed(5.9) * 1.8,
-        alpha: 0.35 + seed(7.3) * 0.65,
+        x: colIndex * stepX + stepX * 0.5,
+        headRow: randomStart
+          ? Math.floor(Math.random() * maxRows) - length
+          : -Math.floor(Math.random() * 24),
+        speed: 7 + Math.random() * 14, // rows per second
+        progress: Math.random(),
+        length,
+        chars,
+        brightTip: Math.random() > 0.25,
       };
-    });
+    }
 
-    function resizeOverlay() {
-      if (!overlay || !ctx) return;
+    function getThemeColors() {
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      if (isDark) {
+        return {
+          isDark: true,
+          bg: '#020604',
+          headColor: '#ebfff0',
+          headGlow: '#00ff41',
+          trailRgb: '0, 255, 65',
+          maxAlpha: 0.92,
+        };
+      }
+      return {
+        isDark: false,
+        bg: '#f4faf6',
+        headColor: '#064e3b',
+        headGlow: 'rgba(16, 185, 129, 0.35)',
+        trailRgb: '5, 150, 105',
+        maxAlpha: 0.28,
+      };
+    }
+
+    function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      overlay.width = Math.floor(width * dpr);
-      overlay.height = Math.floor(height * dpr);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      columns = Math.ceil(width / stepX);
+      streams = Array.from({ length: columns }, (_, i) => createStream(i, true));
     }
 
-    function ensureVideoPlayback() {
-      if (!video) return;
-      const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
-      if (reduced || document.hidden) {
-        video.pause();
-      } else {
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {});
-        }
-      }
-    }
+    function updateAndDraw(dt, animate) {
+      const colors = getThemeColors();
+      const maxVisibleRows = Math.ceil(height / fontSize) + 2;
 
-    function drawWarpStreaks(now) {
-      if (!ctx || !overlay) return;
-      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, width, height);
 
-      if (!warpState.active) {
-        overlayRaf = null;
-        return;
-      }
+      ctx.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
 
-      const raw = Math.min(1, (now - warpState.startTime) / warpState.duration);
-      if (raw >= 1) {
-        warpState.active = false;
-        overlayRaf = null;
-        return;
-      }
+      for (let i = 0; i < streams.length; i++) {
+        const s = streams[i];
 
-      const intensity = Math.sin(raw * Math.PI);
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const maxR = Math.hypot(width, height) * 0.62;
-      const isLight = root.getAttribute('data-theme') === 'light';
-      const streakRgb = isLight ? '130, 74, 34' : '255, 232, 206';
-
-      // Subtle glowing event-horizon ring expanding/contracting during warp
-      const ringProgress = warpState.direction === 1 ? raw : 1 - raw;
-      const ringRadius = maxR * (0.12 + Math.pow(ringProgress, 1.5) * 0.72);
-      ctx.save();
-      ctx.strokeStyle = `rgba(${streakRgb}, ${(intensity * 0.38).toFixed(3)})`;
-      ctx.lineWidth = 2 + intensity * 5;
-      ctx.shadowColor = `rgba(${streakRgb}, 0.6)`;
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Radial hyperspace star streaks rushing past the camera
-      for (const s of streaks) {
-        const travel = warpState.direction === 1
-          ? (s.innerR + raw * s.speed) % 1.05
-          : ((s.innerR + (1 - raw) * s.speed) % 1.05);
-        const r1 = travel * maxR;
-        const tailLen = (24 + travel * 130) * intensity;
-        const r0 = Math.max(0, r1 - tailLen * warpState.direction);
-
-        const x0 = cx + Math.cos(s.angle) * r0;
-        const y0 = cy + Math.sin(s.angle) * r0;
-        const x1 = cx + Math.cos(s.angle) * r1;
-        const y1 = cy + Math.sin(s.angle) * r1;
-
-        ctx.strokeStyle = `rgba(${streakRgb}, ${(s.alpha * intensity * 0.78).toFixed(3)})`;
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
-      }
-
-      overlayRaf = window.requestAnimationFrame(drawWarpStreaks);
-    }
-
-    resizeOverlay();
-    ensureVideoPlayback();
-
-    window.addEventListener('resize', resizeOverlay);
-    document.addEventListener('visibilitychange', ensureVideoPlayback);
-    if (reduceMotionQuery && typeof reduceMotionQuery.addEventListener === 'function') {
-      reduceMotionQuery.addEventListener('change', ensureVideoPlayback);
-    }
-
-    return {
-      triggerWarp(direction, duration) {
-        const dur = duration || 760;
-        warpState = {
-          active: true,
-          direction: direction === 'out' ? -1 : 1,
-          startTime: performance.now(),
-          duration: dur,
-        };
-
-        if (video) {
-          video.classList.remove('video-warp-in', 'video-warp-out');
-          void video.offsetWidth; // restart CSS warp animation cleanly
-          video.classList.add(direction === 'out' ? 'video-warp-out' : 'video-warp-in');
-          try {
-            video.playbackRate = direction === 'out' ? 1.65 : 2.5;
-          } catch (err) {
-            // Ignore browsers restricting playbackRate
+        if (animate) {
+          s.progress += dt * s.speed;
+          while (s.progress >= 1) {
+            s.progress -= 1;
+            s.headRow += 1;
+            // Shift trail characters downward and insert a new glyph at the leading tip
+            s.chars.pop();
+            s.chars.unshift(randomGlyph());
           }
 
-          clearTimeout(warpTimer);
-          warpTimer = setTimeout(() => {
-            video.classList.remove('video-warp-in', 'video-warp-out');
-            try {
-              video.playbackRate = 1.0;
-            } catch (err) {
-              // Ignore
-            }
-          }, dur);
+          // Subtle random character mutation inside active streams
+          if (Math.random() < 0.14) {
+            const idx = Math.floor(Math.random() * s.chars.length);
+            s.chars[idx] = randomGlyph();
+          }
+
+          if (s.headRow - s.length > maxVisibleRows) {
+            streams[i] = createStream(i, false);
+            continue;
+          }
         }
 
-        if (overlay && ctx && overlayRaf === null) {
-          overlayRaf = window.requestAnimationFrame(drawWarpStreaks);
+        for (let j = 0; j < s.length; j++) {
+          const row = s.headRow - j;
+          if (row < -1 || row > maxVisibleRows) continue;
+
+          const y = row * fontSize;
+          const fade = Math.pow(1 - j / s.length, 1.35);
+
+          if (j === 0 && s.brightTip) {
+            ctx.save();
+            ctx.shadowColor = colors.headGlow;
+            ctx.shadowBlur = colors.isDark ? 10 : 4;
+            ctx.fillStyle = colors.headColor;
+            ctx.fillText(s.chars[j], s.x, y);
+            ctx.restore();
+          } else {
+            const alpha = Math.max(0.03, fade * colors.maxAlpha);
+            ctx.fillStyle = `rgba(${colors.trailRgb}, ${alpha.toFixed(3)})`;
+            ctx.fillText(s.chars[j], s.x, y);
+          }
         }
-      },
-    };
+      }
+    }
+
+    function renderFrame(now) {
+      const dt = Math.min(0.06, (now - lastTime) / 1000);
+      lastTime = now;
+      const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+
+      updateAndDraw(dt, !reduced);
+
+      if (!reduced && !document.hidden) {
+        animationFrameId = window.requestAnimationFrame(renderFrame);
+      } else {
+        animationFrameId = null;
+      }
+    }
+
+    function startLoop() {
+      if (animationFrameId !== null) return;
+      lastTime = performance.now();
+      animationFrameId = window.requestAnimationFrame(renderFrame);
+    }
+
+    resize();
+    startLoop();
+
+    window.addEventListener('resize', () => {
+      resize();
+      if (reduceMotionQuery && reduceMotionQuery.matches) {
+        renderFrame(performance.now());
+      }
+    });
+
+    window.addEventListener('portfolio-theme-change', () => {
+      if (reduceMotionQuery && reduceMotionQuery.matches) {
+        renderFrame(performance.now());
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (animationFrameId !== null) {
+          window.cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+      } else {
+        startLoop();
+      }
+    });
+  }
+
+  if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
   }
 
   initTheme();
-  gargantuaControl = initGargantuaBackground();
-  initPortalRouter();
+  initMatrixRainBackground();
+  initMobileMenu();
   initProjectFilters();
   initCopyButtons();
   initContactForm();
+  initActiveNavOnScroll();
+  initScrollReveal();
 })();
