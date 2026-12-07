@@ -429,6 +429,10 @@
           window.clearInterval(hoverInterval);
           hoverInterval = null;
         }
+        button.style.width = '';
+        target.style.width = '';
+        target.style.display = '';
+        target.style.textAlign = '';
         if (!isShowingCopied()) {
           target.textContent = target.dataset.glitchOriginal || originalText;
         }
@@ -461,6 +465,20 @@
 
         stopGlitch();
         isActive = true;
+
+        // Lock dimensions during hover so glyph width differences never shift or vibrate the button
+        const btnWidth = button.getBoundingClientRect().width;
+        if (btnWidth > 0) {
+          button.style.width = `${Math.ceil(btnWidth)}px`;
+        }
+        if (target !== button) {
+          const targetWidth = target.getBoundingClientRect().width;
+          if (targetWidth > 0) {
+            target.style.display = 'inline-block';
+            target.style.width = `${Math.ceil(targetWidth)}px`;
+            target.style.textAlign = 'center';
+          }
+        }
 
         const base = target.dataset.glitchOriginal || originalText;
         const duration = 240;
