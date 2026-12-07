@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Naveen B M — Junior Test Engineer | QA Automation & Manual Testing specializing in Selenium WebDriver (Java), TestNG, Cucumber BDD, Page Object Model, JIRA, and Jenkins CI/CD.">
-  <title>Naveen B M | QA &amp; Automation Portal</title>
+  <meta name="description" content="Naveen B M — Junior Test Engineer | QA Automation & Manual Testing.">
+  <title>Naveen B M | Portfolio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -23,181 +23,86 @@
 </head>
 <body>
   <canvas id="gargantua-bg" class="gargantua-bg" aria-hidden="true"></canvas>
-  <div class="warp-vignette" id="warp-vignette" aria-hidden="true"></div>
+  <div class="warp-flash" id="warp-flash" aria-hidden="true"></div>
 
   <a class="skip-link" href="#portal-stage">Skip to main content</a>
 
-  <header class="site-header" id="top">
-    <div class="container nav-container">
-      <button type="button" class="brand brand-btn" data-nav="welcome" aria-label="Return to Welcome Portal">
-        <span class="brand-mark" aria-hidden="true">NB</span>
-        <span class="brand-text">Naveen B M</span>
-      </button>
+  <!-- Minimal floating utility controls (hidden on Welcome screen for uncluttered grandness) -->
+  <div class="floating-controls" id="floating-controls" hidden>
+    <button
+      type="button"
+      class="theme-toggle"
+      id="theme-toggle"
+      aria-label="Toggle light mode"
+      aria-pressed="true"
+      title="Toggle dark/light mode"
+    >
+      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
 
-      <nav class="nav-links" id="nav-menu" aria-label="Portal sections">
-        <button type="button" class="nav-link" data-nav="hub">Portal Hub</button>
-        <button type="button" class="nav-link" data-nav="summary">Summary</button>
-        <button type="button" class="nav-link" data-nav="experience">Experience</button>
-        <button type="button" class="nav-link" data-nav="projects">Projects</button>
-        <button type="button" class="nav-link" data-nav="skills">Skills</button>
-        <button type="button" class="nav-link" data-nav="credentials">Credentials</button>
-        <button type="button" class="nav-link" data-nav="contact">Contact</button>
-      </nav>
-
-      <div class="nav-actions">
-        <button
-          type="button"
-          class="theme-toggle"
-          id="theme-toggle"
-          aria-label="Toggle light mode"
-          aria-pressed="true"
-          title="Toggle dark/light mode"
-        >
-          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-          </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </button>
-
-        <a
-          href="resume.pdf"
-          download="Naveen_BM_Resume.pdf"
-          class="btn btn-primary btn-sm nav-resume"
-        >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Resume</span>
-        </a>
-
-        <button
-          type="button"
-          class="menu-toggle"
-          id="menu-toggle"
-          aria-label="Open navigation menu"
-          aria-expanded="false"
-          aria-controls="nav-menu"
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      </div>
-    </div>
-  </header>
+    <a
+      href="resume.pdf"
+      download="Naveen_BM_Resume.pdf"
+      class="btn btn-primary btn-sm"
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      <span>Resume</span>
+    </a>
+  </div>
 
   <main id="portal-stage" class="portal-stage">
-    <!-- PAGE 1: WELCOME / OPENING PORTAL -->
+    <!-- PAGE 1: EPIC MINIMAL WELCOME PORTAL -->
     <section class="portal-view is-active" data-view="welcome" aria-labelledby="welcome-heading">
       <div class="container view-center">
-        <div class="welcome-card">
-          <div class="status-pill">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>Gargantua QA Portal · Chennai, India</span>
-          </div>
-
+        <div class="welcome-hero">
+          <p class="welcome-kicker">Greetings, Visitor</p>
           <h1 id="welcome-heading" class="welcome-title">
             Welcome to Naveen B M’s Portfolio
           </h1>
-
-          <p class="welcome-greeting">
-            Thank you for visiting. It is a pleasure to welcome you to my Quality Assurance &amp; Test Automation space.
-            Step through the event horizon to explore my experience, automation frameworks, measurable project impact, and credentials.
-          </p>
-
-          <p class="welcome-role">Junior Test Engineer | QA Automation &amp; Manual Testing</p>
-
           <div class="welcome-actions">
-            <button type="button" class="btn btn-primary btn-warp" data-nav="hub" data-direction="in">
+            <button type="button" class="btn-portal-enter" data-nav="hub" data-direction="in">
               <span>Enter the Portal</span>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="m12 16 4-4-4-4"></path>
-                <path d="M8 12h8"></path>
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
               </svg>
             </button>
-            <a href="resume.pdf" download="Naveen_BM_Resume.pdf" class="btn btn-secondary">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              <span>Download Resume</span>
-            </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- PAGE 2: CENTRAL SECTION HUB -->
+    <!-- PAGE 2: VERTICAL SECTION HUB -->
     <section class="portal-view" data-view="hub" aria-labelledby="hub-heading" hidden>
       <div class="container view-center">
-        <div class="hub-shell">
-          <div class="hub-top-bar">
-            <button type="button" class="back-btn" data-nav="welcome" data-direction="out">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path>
-              </svg>
-              <span>Zoom Out to Welcome</span>
-            </button>
-            <span class="hub-coord">SECTOR 01 · NAVIGATION HUB</span>
-          </div>
+        <div class="hub-vertical-wrap">
+          <button type="button" class="back-btn hub-back" data-nav="welcome" data-direction="out">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"></path>
+            </svg>
+            <span>Back</span>
+          </button>
 
-          <div class="hub-header">
-            <h2 id="hub-heading" class="hub-title">Select a Sector to Warp Into</h2>
-            <p class="hub-subtitle">
-              Choose any section below to warp deeper into Naveen’s QA engineering profile.
-            </p>
-          </div>
+          <h2 id="hub-heading" class="hub-title">Select a Sector to Warp Into</h2>
 
-          <div class="hub-grid">
-            <button type="button" class="hub-card" data-nav="summary" data-direction="in">
-              <span class="hub-index">01</span>
-              <h3 class="hub-card-title">Summary</h3>
-              <p class="hub-card-desc">Profile overview, core QA impact metrics, and quick links.</p>
-              <span class="hub-enter">Warp In &rarr;</span>
-            </button>
-
-            <button type="button" class="hub-card" data-nav="experience" data-direction="in">
-              <span class="hub-index">02</span>
-              <h3 class="hub-card-title">Experience</h3>
-              <p class="hub-card-desc">In22Labs (7 concurrent QA projects) &amp; JSW Steel Ltd.</p>
-              <span class="hub-enter">Warp In &rarr;</span>
-            </button>
-
-            <button type="button" class="hub-card" data-nav="projects" data-direction="in">
-              <span class="hub-index">03</span>
-              <h3 class="hub-card-title">Projects</h3>
-              <p class="hub-card-desc">Open MRS (POM &amp; BDD) and Demo Blaze (TestNG) suites.</p>
-              <span class="hub-enter">Warp In &rarr;</span>
-            </button>
-
-            <button type="button" class="hub-card" data-nav="skills" data-direction="in">
-              <span class="hub-index">04</span>
-              <h3 class="hub-card-title">Skills</h3>
-              <p class="hub-card-desc">Selenium, Java, TestNG, Cucumber BDD, Jenkins, JIRA &amp; AI tools.</p>
-              <span class="hub-enter">Warp In &rarr;</span>
-            </button>
-
-            <button type="button" class="hub-card" data-nav="credentials" data-direction="in">
-              <span class="hub-index">05</span>
-              <h3 class="hub-card-title">Credentials</h3>
-              <p class="hub-card-desc">FITA Academy, NPTEL, B.E. EEE &amp; spoken languages.</p>
-              <span class="hub-enter">Warp In &rarr;</span>
-            </button>
-
-            <button type="button" class="hub-card" data-nav="contact" data-direction="in">
-              <span class="hub-index">06</span>
-              <h3 class="hub-card-title">Contact</h3>
-              <p class="hub-card-desc">Email, phone copy buttons, LinkedIn, GitHub &amp; quick message.</p>
-              <span class="hub-enter">Warp In &rarr;</span>
-            </button>
-          </div>
+          <nav class="hub-list" aria-label="Portfolio sections">
+            <button type="button" class="hub-list-item" data-nav="summary" data-direction="in">Summary</button>
+            <button type="button" class="hub-list-item" data-nav="experience" data-direction="in">Experience</button>
+            <button type="button" class="hub-list-item" data-nav="projects" data-direction="in">Projects</button>
+            <button type="button" class="hub-list-item" data-nav="skills" data-direction="in">Skills</button>
+            <button type="button" class="hub-list-item" data-nav="credentials" data-direction="in">Credentials</button>
+            <button type="button" class="hub-list-item" data-nav="contact" data-direction="in">Contact</button>
+          </nav>
         </div>
       </div>
     </section>
@@ -210,7 +115,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6"></path>
             </svg>
-            <span>Zoom Out to Hub</span>
+            <span>Back to Sectors</span>
           </button>
           <span class="hub-coord">SECTOR 01 · SUMMARY</span>
           <button type="button" class="next-btn" data-nav="experience" data-direction="in">
@@ -290,7 +195,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6"></path>
             </svg>
-            <span>Zoom Out to Hub</span>
+            <span>Back to Sectors</span>
           </button>
           <span class="hub-coord">SECTOR 02 · EXPERIENCE</span>
           <button type="button" class="next-btn" data-nav="projects" data-direction="in">
@@ -363,7 +268,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6"></path>
             </svg>
-            <span>Zoom Out to Hub</span>
+            <span>Back to Sectors</span>
           </button>
           <span class="hub-coord">SECTOR 03 · PROJECTS</span>
           <button type="button" class="next-btn" data-nav="skills" data-direction="in">
@@ -529,7 +434,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6"></path>
             </svg>
-            <span>Zoom Out to Hub</span>
+            <span>Back to Sectors</span>
           </button>
           <span class="hub-coord">SECTOR 04 · SKILLS</span>
           <button type="button" class="next-btn" data-nav="credentials" data-direction="in">
@@ -619,7 +524,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6"></path>
             </svg>
-            <span>Zoom Out to Hub</span>
+            <span>Back to Sectors</span>
           </button>
           <span class="hub-coord">SECTOR 05 · CREDENTIALS</span>
           <button type="button" class="next-btn" data-nav="contact" data-direction="in">
@@ -678,7 +583,7 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6"></path>
             </svg>
-            <span>Zoom Out to Hub</span>
+            <span>Back to Sectors</span>
           </button>
           <span class="hub-coord">SECTOR 06 · CONTACT</span>
           <button type="button" class="next-btn" data-nav="welcome" data-direction="out">
