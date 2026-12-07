@@ -481,32 +481,36 @@
         }
 
         const base = target.dataset.glitchOriginal || originalText;
-        const duration = 240;
+        const duration = 480;
         const start = performance.now();
+        let lastStepRender = 0;
 
         function step(now) {
           if (!isActive || isShowingCopied()) return;
 
           const progress = Math.min(1, (now - start) / duration);
-          const resolvedCount = Math.floor(progress * base.length);
+          if (now - lastStepRender >= 60 || progress >= 1) {
+            lastStepRender = now;
+            const resolvedCount = Math.floor(progress * base.length);
 
-          let out = '';
-          for (let i = 0; i < base.length; i++) {
-            const ch = base[i];
-            if (i < resolvedCount || ch === ' ') {
-              out += ch;
-            } else {
-              out += glitchGlyphs.charAt(Math.floor(Math.random() * glitchGlyphs.length));
+            let out = '';
+            for (let i = 0; i < base.length; i++) {
+              const ch = base[i];
+              if (i < resolvedCount || ch === ' ') {
+                out += ch;
+              } else {
+                out += glitchGlyphs.charAt(Math.floor(Math.random() * glitchGlyphs.length));
+              }
             }
+            target.textContent = out;
           }
-          target.textContent = out;
 
           if (progress < 1) {
             rafId = window.requestAnimationFrame(step);
           } else {
             rafId = null;
             if (isActive && hoverInterval === null) {
-              hoverInterval = window.setInterval(runContinuousTick, 85);
+              hoverInterval = window.setInterval(runContinuousTick, 170);
             }
           }
         }
