@@ -22,8 +22,18 @@
   const matrixState = {
     speedScale: 1,
     pulse: 0,
-    scrollBoost: 0
+    scrollBoost: 0,
+    cyanMix: 0,
+    activeWordSet: 'about'
   };
+
+  const scanWaveState = {
+    y: -120,
+    alpha: 0
+  };
+
+  let onSectionWordChange = null;
+  let onScrollParallaxDelta = null;
 
   let toastTimer = null;
 
@@ -35,6 +45,21 @@
     toastTimer = setTimeout(() => {
       toastEl.classList.remove('show');
     }, 2400);
+  }
+
+  function triggerScanWave(startY, travel) {
+    if (prefersReducedMotion() || typeof window.anime !== 'function') return;
+    const y = typeof startY === 'number' ? startY : window.innerHeight * 0.35;
+    const dist = typeof travel === 'number' ? travel : 110;
+    window.anime.remove(scanWaveState);
+    scanWaveState.y = y;
+    window.anime({
+      targets: scanWaveState,
+      alpha: [0.88, 0],
+      y: [y, y + dist],
+      duration: 740,
+      easing: 'easeOutExpo'
+    });
   }
 
   function applyTheme(theme) {
@@ -64,11 +89,12 @@
         if (!prefersReducedMotion() && typeof window.anime === 'function') {
           window.anime({
             targets: matrixState,
-            pulse: [0, 0.85, 0],
-            speedScale: [1, 1.85, 1],
-            duration: 900,
+            pulse: [0, 0.9, 0],
+            speedScale: [1, 1.9, 1],
+            duration: 920,
             easing: 'easeOutExpo'
           });
+          triggerScanWave(0, window.innerHeight * 0.55);
           window.anime({
             targets: themeToggle,
             scale: [0.92, 1.06, 1],
@@ -160,6 +186,8 @@
             { opacity: 0, y: 14, scale: 0.985 },
             { opacity: 1, y: 0, scale: 1, duration: 0.38, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
           );
+          const rect = matched[0].getBoundingClientRect();
+          triggerScanWave(Math.max(40, rect.top), 85);
         }
 
         if (typeof window.ScrollTrigger !== 'undefined') {
@@ -267,6 +295,39 @@
     revealEls.forEach((el) => observer.observe(el));
   }
 
+  function decodeElementWithAnime(el) {
+    if (prefersReducedMotion() || typeof window.anime !== 'function' || !el) return;
+    const original = el.dataset.decodeOriginal || el.textContent.trim();
+    if (!original) return;
+    el.dataset.decodeOriginal = original;
+
+    const glyphs = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ01#$%<>/*';
+    const state = { progress: 0 };
+
+    window.anime({
+      targets: state,
+      progress: 1,
+      duration: 460,
+      easing: 'easeOutQuad',
+      update: () => {
+        const resolved = Math.floor(state.progress * original.length);
+        let out = '';
+        for (let i = 0; i < original.length; i++) {
+          const ch = original[i];
+          if (i < resolved || ch === ' ' || ch === '&') {
+            out += ch;
+          } else {
+            out += glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+          }
+        }
+        el.textContent = out;
+      },
+      complete: () => {
+        el.textContent = original;
+      }
+    });
+  }
+
   function animateMetricElements(elements, baseDelay) {
     if (prefersReducedMotion() || typeof window.anime !== 'function') return;
 
@@ -340,34 +401,119 @@
         .from('.hero-meta-links', { y: 10, opacity: 0, duration: 0.45 }, '-=0.3')
         .from('.impact-card', { y: 18, opacity: 0, duration: 0.55, stagger: 0.07, clearProps: 'transform' }, '-=0.35');
 
-      // Subtle Matrix speed surge while scrolling
+      // Bi-directional scroll velocity + parallax coupling into Matrix rain
+      let lastScrollY = window.scrollY || 0;
       let scrollSurgeTimer = null;
+
       ScrollTrigger.create({
         trigger: 'body',
         start: 'top top',
         end: 'bottom bottom',
         onUpdate: (self) => {
-          const vel = Math.min(1.8, Math.abs(self.getVelocity()) / 1200);
-          matrixState.scrollBoost = Math.max(matrixState.scrollBoost * 0.85, vel);
+          const currentY = window.scrollY || 0;
+          const dy = currentY - lastScrollY;
+          lastScrollY = currentY;
+
+          if (typeof onScrollParallaxDelta === 'function' && dy !== 0) {
+            onScrollParallaxDelta(dy);
+          }
+
+          const vel = self.getVelocity();
+          // Downward scroll surges forward; upward scroll creates subtle anti-gravity lift
+          const boost = vel >= 0
+            ? Math.min(2.6, vel / 850)
+            : Math.max(-0.85, vel / 1450);
+
+          matrixState.scrollBoost = boost;
           clearTimeout(scrollSurgeTimer);
           scrollSurgeTimer = setTimeout(() => {
-            gsap.to(matrixState, { scrollBoost: 0, duration: 0.7, ease: 'power2.out' });
-          }, 90);
+            gsap.to(matrixState, { scrollBoost: 0, duration: 0.75, ease: 'power2.out' });
+          }, 80);
         }
       });
 
-      // Batched scroll reveals for cards & sections
+      // Section-synced Matrix color shift + vertical keyword streams
+      const sectionConfigs = [
+        { id: 'about', cyanMix: 0 },
+        { id: 'experience', cyanMix: 0.32 },
+        { id: 'projects', cyanMix: 0.82 },
+        { id: 'skills', cyanMix: 1.0 },
+        { id: 'credentials', cyanMix: 0.18 },
+        { id: 'contact', cyanMix: 0.45 }
+      ];
+
+      sectionConfigs.forEach(({ id, cyanMix }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        const activateSection = () => {
+          gsap.to(matrixState, {
+            cyanMix,
+            duration: 0.85,
+            ease: 'power2.out',
+            overwrite: 'auto'
+          });
+          if (matrixState.activeWordSet !== id) {
+            matrixState.activeWordSet = id;
+            if (typeof onSectionWordChange === 'function') {
+              onSectionWordChange(id);
+            }
+          }
+        };
+
+        ScrollTrigger.create({
+          trigger: el,
+          start: 'top 58%',
+          end: 'bottom 42%',
+          onEnter: activateSection,
+          onEnterBack: activateSection
+        });
+      });
+
+      // Matrix eyebrow decode + section header slide
+      gsap.utils.toArray('.section-header').forEach((header) => {
+        const eyebrow = header.querySelector('.section-eyebrow');
+        gsap.from(header, {
+          y: 16,
+          opacity: 0,
+          duration: 0.55,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: header,
+            start: 'top 88%',
+            once: true,
+            onEnter: () => {
+              if (eyebrow) decodeElementWithAnime(eyebrow);
+            }
+          }
+        });
+      });
+
+      // Matrix-materialized card reveals synchronized with horizontal canvas phosphor scan-wave
       ScrollTrigger.batch('.reveal', {
         start: 'top 90%',
         once: true,
         onEnter: (batch) => {
+          const first = batch[0];
+          if (first) {
+            const rect = first.getBoundingClientRect();
+            triggerScanWave(Math.max(40, Math.min(window.innerHeight - 100, rect.top)), 120);
+          }
+
           gsap.from(batch, {
-            y: 20,
+            y: 22,
+            scale: 0.985,
             opacity: 0,
-            duration: 0.62,
+            duration: 0.64,
             stagger: 0.08,
             ease: 'power3.out',
-            clearProps: 'transform'
+            clearProps: 'transform',
+            onStart: () => {
+              batch.forEach((card) => {
+                card.classList.add('is-materialized');
+              });
+            }
           });
         }
       });
@@ -376,7 +522,7 @@
       if (hasAnime) {
         window.anime({
           targets: matrixState,
-          pulse: [0, 0.7, 0],
+          pulse: [0, 0.75, 0],
           duration: 1200,
           delay: 150,
           easing: 'easeOutQuad'
@@ -433,7 +579,15 @@
     const glyphs =
       'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
 
-    const zoneWords = ['Welcome', 'To', 'My', 'Portfolio'];
+    const sectionWordSets = {
+      about: ['Welcome', 'To', 'My', 'Portfolio'],
+      experience: ['In22Labs', 'SDLC', 'STLC', 'SAP_PM'],
+      projects: ['Selenium', 'TestNG', 'Cucumber', 'Jenkins'],
+      skills: ['Java', 'POM', 'JIRA', 'Agile'],
+      credentials: ['FITA', 'NPTEL', 'EEE', 'QA'],
+      contact: ['Chennai', 'GitHub', 'LinkedIn', 'Connect']
+    };
+
     const baseFontSize = 15;
     const stepX = 16;
     let width = 0;
@@ -462,16 +616,23 @@
       pointer.active = false;
     });
 
+    function getActiveWords() {
+      return sectionWordSets[matrixState.activeWordSet] || sectionWordSets.about;
+    }
+
     function randomGlyph() {
       return glyphs.charAt(Math.floor(Math.random() * glyphs.length));
     }
 
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
     function createStream(colIndex, randomStart, wordInfo) {
       const hasWord = Boolean(wordInfo && wordInfo.word);
-      // 3-layer depth: 0 = far, 1 = mid, 2 = foreground
       const depth = hasWord ? 2 : (Math.random() < 0.25 ? 2 : Math.random() < 0.65 ? 1 : 0);
       const fontSize = depth === 0 ? 12 : depth === 1 ? baseFontSize : 16;
-      const depthSpeedFactor = depth === 0 ? 0.68 : depth === 1 ? 1.0 : 1.32;
+      const depthSpeedFactor = depth === 0 ? 0.68 : depth === 1 ? 1.0 : 1.35;
       const depthAlphaFactor = depth === 0 ? 0.45 : depth === 1 ? 0.85 : 1.0;
 
       const minLen = hasWord ? wordInfo.word.length + 8 : 10;
@@ -511,47 +672,74 @@
       };
     }
 
-    function getZoneBounds(zoneIndex) {
-      const zoneCount = zoneWords.length;
+    function getZoneBounds(zoneIndex, zoneCount) {
       const startCol = Math.floor((zoneIndex * columns) / zoneCount);
       const endCol = Math.max(startCol, Math.floor(((zoneIndex + 1) * columns) / zoneCount) - 1);
       return { startCol, endCol };
     }
 
     function assignWordToZone(zoneIndex, randomStart) {
-      if (columns <= 0) return;
-      const { startCol, endCol } = getZoneBounds(zoneIndex);
+      const words = getActiveWords();
+      if (columns <= 0 || zoneIndex >= words.length) return;
+      const { startCol, endCol } = getZoneBounds(zoneIndex, words.length);
       const pickedCol = startCol + Math.floor(Math.random() * (endCol - startCol + 1));
       streams[pickedCol] = createStream(pickedCol, randomStart, {
         zoneIndex,
-        word: zoneWords[zoneIndex]
+        word: words[zoneIndex]
       });
     }
 
+    onSectionWordChange = function () {
+      if (columns < 4 || (reduceMotionQuery && reduceMotionQuery.matches)) return;
+      nextZoneToSpawn = 0;
+      nextZoneDelay = 0.08;
+    };
+
+    onScrollParallaxDelta = function (dy) {
+      // Shift foreground/mid/background rows proportionally to page scroll
+      for (let i = 0; i < streams.length; i++) {
+        const s = streams[i];
+        if (s.wordZone >= 0) continue;
+        const depthParallax = s.depth === 0 ? 0.08 : s.depth === 1 ? 0.18 : 0.34;
+        s.headRow -= (dy / s.fontSize) * depthParallax;
+      }
+    };
+
     function getThemeColors() {
       const isDark = root.getAttribute('data-theme') === 'dark';
+      const mix = Math.max(0, Math.min(1, matrixState.cyanMix));
+
       if (isDark) {
+        const r = Math.round(lerp(16, 36, mix));
+        const g = Math.round(lerp(235, 218, mix));
+        const b = Math.round(lerp(110, 232, mix));
         return {
           isDark: true,
           bg: '#030705',
-          headColor: '#ecfff2',
-          headGlow: '#00ff66',
-          wordColor: '#d1ffe0',
-          wordGlow: 'rgba(34, 197, 94, 0.8)',
-          trailRgb: '16, 235, 110',
+          headColor: mix > 0.5 ? '#e8fbff' : '#ecfff2',
+          headGlow: `rgb(${r}, ${g}, ${b})`,
+          wordColor: mix > 0.5 ? '#cffafe' : '#d1ffe0',
+          wordGlow: `rgba(${r}, ${g}, ${b}, 0.82)`,
+          trailRgb: `${r}, ${g}, ${b}`,
           cursorRgb: '56, 189, 248',
+          scanRgb: mix > 0.5 ? '56, 189, 248' : '74, 222, 128',
           maxAlpha: 0.9
         };
       }
+
+      const r = Math.round(lerp(5, 2, mix));
+      const g = Math.round(lerp(150, 132, mix));
+      const b = Math.round(lerp(105, 199, mix));
       return {
         isDark: false,
         bg: '#f3faf6',
-        headColor: '#064e3b',
-        headGlow: 'rgba(16, 185, 129, 0.35)',
-        wordColor: '#065f46',
-        wordGlow: 'rgba(5, 150, 105, 0.32)',
-        trailRgb: '5, 150, 105',
+        headColor: mix > 0.5 ? '#0c4a6e' : '#064e3b',
+        headGlow: `rgba(${r}, ${g}, ${b}, 0.35)`,
+        wordColor: mix > 0.5 ? '#0369a1' : '#065f46',
+        wordGlow: `rgba(${r}, ${g}, ${b}, 0.32)`,
+        trailRgb: `${r}, ${g}, ${b}`,
         cursorRgb: '2, 132, 199',
+        scanRgb: `${r}, ${g}, ${b}`,
         maxAlpha: 0.28
       };
     }
@@ -566,38 +754,51 @@
 
       columns = Math.ceil(width / stepX);
       streams = Array.from({ length: columns }, (_, i) => createStream(i, true, null));
+      const words = getActiveWords();
       nextZoneToSpawn = 0;
       nextZoneDelay = 0;
       if (columns >= 4) {
         if (reduceMotionQuery && reduceMotionQuery.matches) {
-          for (let z = 0; z < zoneWords.length; z++) {
+          for (let z = 0; z < words.length; z++) {
             assignWordToZone(z, true);
           }
-          nextZoneToSpawn = zoneWords.length;
+          nextZoneToSpawn = words.length;
         } else {
           assignWordToZone(0, true);
           nextZoneToSpawn = 1;
-          nextZoneDelay = 1.25;
+          nextZoneDelay = 1.1;
         }
       }
     }
 
     function updateAndDraw(dt, animate) {
       const colors = getThemeColors();
+      const words = getActiveWords();
       const speedMult = matrixState.speedScale + matrixState.scrollBoost;
-      const pulseBoost = matrixState.pulse * 0.25;
+      const pulseBoost = matrixState.pulse * 0.24;
+      const hasScanWave = scanWaveState.alpha > 0.015;
 
-      if (animate && columns >= 4 && nextZoneToSpawn >= 0 && nextZoneToSpawn < zoneWords.length) {
+      if (animate && columns >= 4 && nextZoneToSpawn >= 0 && nextZoneToSpawn < words.length) {
         nextZoneDelay -= dt;
         if (nextZoneDelay <= 0) {
           assignWordToZone(nextZoneToSpawn, false);
           nextZoneToSpawn += 1;
-          nextZoneDelay = nextZoneToSpawn < zoneWords.length ? 1.25 : 0;
+          nextZoneDelay = nextZoneToSpawn < words.length ? 1.15 : 0;
         }
       }
 
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, width, height);
+
+      if (hasScanWave) {
+        const beamGrad = ctx.createLinearGradient(0, scanWaveState.y - 36, 0, scanWaveState.y + 36);
+        const beamPeak = (colors.isDark ? 0.16 : 0.1) * scanWaveState.alpha;
+        beamGrad.addColorStop(0, `rgba(${colors.scanRgb}, 0)`);
+        beamGrad.addColorStop(0.5, `rgba(${colors.scanRgb}, ${beamPeak.toFixed(3)})`);
+        beamGrad.addColorStop(1, `rgba(${colors.scanRgb}, 0)`);
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, scanWaveState.y - 36, width, 72);
+      }
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -618,7 +819,11 @@
         const nearCol = dxPointer < 130;
 
         if (animate) {
-          s.progress += dt * s.speed * speedMult;
+          const effectiveSpeed = hasWord
+            ? s.speed * Math.max(0.75, speedMult)
+            : s.speed * speedMult;
+
+          s.progress += dt * effectiveSpeed;
           while (s.progress >= 1) {
             s.progress -= 1;
             s.headRow += 1;
@@ -626,6 +831,10 @@
               s.chars.pop();
               s.chars.unshift(randomGlyph());
             }
+          }
+          while (s.progress <= -1) {
+            s.progress += 1;
+            s.headRow -= 1;
           }
 
           if (Math.random() < (nearCol ? 0.28 : 0.13)) {
@@ -636,10 +845,10 @@
             }
           }
 
-          if (s.headRow - s.length > maxVisibleRows) {
+          if (s.headRow - s.length > maxVisibleRows || s.headRow < -s.length - 20) {
             const finishedZone = s.wordZone;
             streams[i] = createStream(i, false, null);
-            if (finishedZone === zoneWords.length - 1) {
+            if (finishedZone === words.length - 1) {
               nextZoneToSpawn = 0;
               nextZoneDelay = 0.7;
             }
@@ -648,7 +857,7 @@
         }
 
         for (let j = 0; j < s.length; j++) {
-          const row = s.headRow - j;
+          const row = Math.floor(s.headRow) - j;
           if (row < -1 || row > maxVisibleRows) continue;
 
           const y = row * s.fontSize;
@@ -660,6 +869,14 @@
             const dist = Math.hypot(s.x - pointer.x, y - pointer.y);
             if (dist < 130) {
               cursorEnergy = (1 - dist / 130) * 0.55;
+            }
+          }
+
+          let scanBoost = 0;
+          if (hasScanWave) {
+            const dyScan = Math.abs(y - scanWaveState.y);
+            if (dyScan < 42) {
+              scanBoost = (1 - dyScan / 42) * scanWaveState.alpha * 0.48;
             }
           }
 
@@ -678,9 +895,12 @@
             ctx.fillText(s.chars[j], s.x, y);
             ctx.restore();
           } else {
-            const alpha = Math.min(0.95, Math.max(0.025, fade * colors.maxAlpha * s.depthAlphaFactor + pulseBoost + cursorEnergy * 0.32));
-            const useCursorTint = cursorEnergy > 0.25 && j % 3 === 0;
-            ctx.fillStyle = `rgba(${useCursorTint ? colors.cursorRgb : colors.trailRgb}, ${alpha.toFixed(3)})`;
+            const alpha = Math.min(
+              0.96,
+              Math.max(0.025, fade * colors.maxAlpha * s.depthAlphaFactor + pulseBoost + cursorEnergy * 0.32 + scanBoost)
+            );
+            const useCursorTint = (cursorEnergy > 0.25 && j % 3 === 0) || scanBoost > 0.22;
+            ctx.fillStyle = `rgba(${useCursorTint ? colors.scanRgb : colors.trailRgb}, ${alpha.toFixed(3)})`;
             ctx.fillText(s.chars[j], s.x, y);
           }
         }
