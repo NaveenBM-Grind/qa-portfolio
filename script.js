@@ -16,6 +16,15 @@
   const toastEl = document.getElementById('toast');
   const yearEl = document.getElementById('current-year');
 
+  const prefersReducedMotion = () =>
+    Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const matrixState = {
+    speedScale: 1,
+    pulse: 0,
+    scrollBoost: 0
+  };
+
   let toastTimer = null;
 
   function showToast(message) {
@@ -51,8 +60,39 @@
         } catch (err) {
           // Ignore storage errors in restricted contexts
         }
+
+        if (!prefersReducedMotion() && typeof window.anime === 'function') {
+          window.anime({
+            targets: matrixState,
+            pulse: [0, 0.85, 0],
+            speedScale: [1, 1.85, 1],
+            duration: 900,
+            easing: 'easeOutExpo'
+          });
+          window.anime({
+            targets: themeToggle,
+            scale: [0.92, 1.06, 1],
+            duration: 360,
+            easing: 'easeOutBack'
+          });
+        }
       });
     }
+  }
+
+  function initCardSpotlight() {
+    if (prefersReducedMotion()) return;
+    const cards = Array.from(
+      document.querySelectorAll('.impact-card, .timeline-card, .project-card, .skill-card, .credential-card, .contact-form')
+    );
+
+    cards.forEach((card) => {
+      card.addEventListener('mousemove', (event) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${event.clientX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${event.clientY - rect.top}px`);
+      });
+    });
   }
 
   function closeMobileMenu() {
@@ -103,11 +143,28 @@
           btn.setAttribute('aria-selected', String(isActive));
         });
 
+        const matched = [];
         projectCards.forEach((card) => {
           const category = card.dataset.category || '';
           const shouldShow = filter === 'all' || category === filter;
           card.classList.toggle('is-hidden', !shouldShow);
+          if (shouldShow) {
+            card.classList.add('is-visible');
+            matched.push(card);
+          }
         });
+
+        if (!prefersReducedMotion() && typeof window.gsap !== 'undefined' && matched.length) {
+          window.gsap.fromTo(
+            matched,
+            { opacity: 0, y: 14, scale: 0.985 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.38, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
+          );
+        }
+
+        if (typeof window.ScrollTrigger !== 'undefined') {
+          window.ScrollTrigger.refresh();
+        }
       });
     });
   }
@@ -187,11 +244,11 @@
     sections.forEach((section) => observer.observe(section));
   }
 
-  function initScrollReveal() {
+  function initFallbackScrollReveal() {
     const revealEls = Array.from(document.querySelectorAll('.reveal'));
     if (!revealEls.length) return;
 
-    if (!('IntersectionObserver' in window)) {
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
       revealEls.forEach((el) => el.classList.add('is-visible'));
       return;
     }
@@ -204,10 +261,166 @@
           obs.unobserve(entry.target);
         });
       },
-      { threshold: 0.1 }
+      { threshold: 0.05 }
     );
 
     revealEls.forEach((el) => observer.observe(el));
+  }
+
+  function animateMetricElements(elements, baseDelay) {
+    if (prefersReducedMotion() || typeof window.anime !== 'function') return;
+
+    elements.forEach((el, idx) => {
+      const raw = el.textContent.trim();
+      const match = raw.match(/^([^0-9]*)(\d+)(.*)$/);
+      if (!match) return;
+      const [, prefix, numStr, suffix] = match;
+      const target = parseInt(numStr, 10);
+      const counter = { val: 0 };
+      el.textContent = `${prefix}0${suffix}`;
+      window.anime({
+        targets: counter,
+        val: target,
+        round: 1,
+        duration: 950,
+        delay: baseDelay + idx * 80,
+        easing: 'easeOutExpo',
+        update: () => {
+          el.textContent = `${prefix}${counter.val}${suffix}`;
+        }
+      });
+    });
+  }
+
+  function initMotionChoreography() {
+    const hasGsap = typeof window.gsap === 'object' || typeof window.gsap === 'function';
+    const hasScrollTrigger = typeof window.ScrollTrigger !== 'undefined';
+    const hasAnime = typeof window.anime === 'function';
+
+    if (!hasGsap || !hasScrollTrigger || prefersReducedMotion()) {
+      initFallbackScrollReveal();
+      if (hasAnime && !prefersReducedMotion()) {
+        animateMetricElements(Array.from(document.querySelectorAll('.impact-value')), 180);
+      }
+      return;
+    }
+
+    const gsap = window.gsap;
+    const ScrollTrigger = window.ScrollTrigger;
+
+    root.classList.add('has-gsap');
+    gsap.registerPlugin(ScrollTrigger);
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      // Top scroll progress bar
+      const progressBar = document.querySelector('.scroll-progress');
+      if (progressBar) {
+        gsap.to(progressBar, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: 'body',
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.2
+          }
+        });
+      }
+
+      // Hero entrance timeline
+      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      heroTl
+        .from('.status-pill', { y: 12, opacity: 0, duration: 0.45 })
+        .from('.hero-title', { y: 18, opacity: 0, duration: 0.65 }, '-=0.3')
+        .from('.hero-role', { y: 14, opacity: 0, duration: 0.5 }, '-=0.42')
+        .from('.hero-summary', { y: 14, opacity: 0, duration: 0.58 }, '-=0.38')
+        .from('.hero-cta > *', { y: 12, opacity: 0, duration: 0.45, stagger: 0.06, clearProps: 'transform' }, '-=0.4')
+        .from('.hero-meta-links', { y: 10, opacity: 0, duration: 0.45 }, '-=0.3')
+        .from('.impact-card', { y: 18, opacity: 0, duration: 0.55, stagger: 0.07, clearProps: 'transform' }, '-=0.35');
+
+      // Subtle Matrix speed surge while scrolling
+      let scrollSurgeTimer = null;
+      ScrollTrigger.create({
+        trigger: 'body',
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: (self) => {
+          const vel = Math.min(1.8, Math.abs(self.getVelocity()) / 1200);
+          matrixState.scrollBoost = Math.max(matrixState.scrollBoost * 0.85, vel);
+          clearTimeout(scrollSurgeTimer);
+          scrollSurgeTimer = setTimeout(() => {
+            gsap.to(matrixState, { scrollBoost: 0, duration: 0.7, ease: 'power2.out' });
+          }, 90);
+        }
+      });
+
+      // Batched scroll reveals for cards & sections
+      ScrollTrigger.batch('.reveal', {
+        start: 'top 90%',
+        once: true,
+        onEnter: (batch) => {
+          gsap.from(batch, {
+            y: 20,
+            opacity: 0,
+            duration: 0.62,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform'
+          });
+        }
+      });
+
+      // Anime.js initial Matrix phosphor pulse + hero impact count-ups
+      if (hasAnime) {
+        window.anime({
+          targets: matrixState,
+          pulse: [0, 0.7, 0],
+          duration: 1200,
+          delay: 150,
+          easing: 'easeOutQuad'
+        });
+
+        animateMetricElements(Array.from(document.querySelectorAll('.impact-value')), 380);
+
+        const projectsSection = document.getElementById('projects');
+        const projectMetricNumbers = projectsSection
+          ? Array.from(projectsSection.querySelectorAll('.metric-chip strong')).filter((el) =>
+              /^[^0-9]*\d+%$/.test(el.textContent.trim())
+            )
+          : [];
+        if (projectsSection && projectMetricNumbers.length) {
+          ScrollTrigger.create({
+            trigger: projectsSection,
+            start: 'top 82%',
+            once: true,
+            onEnter: () => animateMetricElements(projectMetricNumbers, 140)
+          });
+        }
+
+        const skillsSection = document.getElementById('skills');
+        const skillTags = skillsSection ? Array.from(skillsSection.querySelectorAll('.skill-tags .tag')) : [];
+        if (skillsSection && skillTags.length) {
+          ScrollTrigger.create({
+            trigger: skillsSection,
+            start: 'top 82%',
+            once: true,
+            onEnter: () => {
+              window.anime({
+                targets: skillTags,
+                opacity: [0, 1],
+                translateY: [8, 0],
+                scale: [0.96, 1],
+                duration: 380,
+                delay: window.anime.stagger(18, { start: 120 }),
+                easing: 'easeOutQuad'
+              });
+            }
+          });
+        }
+      }
+    });
   }
 
   function initMatrixRainBackground() {
@@ -221,7 +434,7 @@
       'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
 
     const zoneWords = ['Welcome', 'To', 'My', 'Portfolio'];
-    const fontSize = 15;
+    const baseFontSize = 15;
     const stepX = 16;
     let width = 0;
     let height = 0;
@@ -233,13 +446,35 @@
     let animationFrameId = null;
     let lastTime = performance.now();
 
+    const pointer = {
+      x: -9999,
+      y: -9999,
+      active: false
+    };
+
+    window.addEventListener('mousemove', (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.active = true;
+    });
+
+    window.addEventListener('mouseleave', () => {
+      pointer.active = false;
+    });
+
     function randomGlyph() {
       return glyphs.charAt(Math.floor(Math.random() * glyphs.length));
     }
 
     function createStream(colIndex, randomStart, wordInfo) {
       const hasWord = Boolean(wordInfo && wordInfo.word);
-      const minLen = hasWord ? wordInfo.word.length + 7 : 10;
+      // 3-layer depth: 0 = far, 1 = mid, 2 = foreground
+      const depth = hasWord ? 2 : (Math.random() < 0.25 ? 2 : Math.random() < 0.65 ? 1 : 0);
+      const fontSize = depth === 0 ? 12 : depth === 1 ? baseFontSize : 16;
+      const depthSpeedFactor = depth === 0 ? 0.68 : depth === 1 ? 1.0 : 1.32;
+      const depthAlphaFactor = depth === 0 ? 0.45 : depth === 1 ? 0.85 : 1.0;
+
+      const minLen = hasWord ? wordInfo.word.length + 8 : 10;
       const length = minLen + Math.floor(Math.random() * 14);
       const maxRows = Math.max(20, Math.ceil(height / fontSize) + length);
       const chars = Array.from({ length }, () => randomGlyph());
@@ -249,7 +484,6 @@
       if (hasWord) {
         const w = wordInfo.word;
         wordLength = w.length;
-        // Place word vertically so top-to-bottom (higher j -> lower j) spells the word cleanly
         wordStart = 2;
         for (let k = 0; k < wordLength; k++) {
           chars[wordStart + wordLength - 1 - k] = w[k];
@@ -258,19 +492,22 @@
 
       return {
         x: colIndex * stepX + stepX * 0.5,
+        depth,
+        fontSize,
+        depthAlphaFactor,
         headRow: hasWord
           ? (randomStart ? 4 : 0)
           : (randomStart
             ? Math.floor(Math.random() * maxRows) - length
             : -Math.floor(Math.random() * 16)),
-        speed: hasWord ? 8.5 : 7 + Math.random() * 14,
+        speed: (hasWord ? 8.5 : 7 + Math.random() * 13) * depthSpeedFactor,
         progress: hasWord ? 0 : Math.random(),
         length,
         chars,
-        brightTip: hasWord ? true : Math.random() > 0.25,
+        brightTip: hasWord ? true : depth === 2 || Math.random() > 0.3,
         wordZone: hasWord ? wordInfo.zoneIndex : -1,
         wordStart,
-        wordLength,
+        wordLength
       };
     }
 
@@ -287,7 +524,7 @@
       const pickedCol = startCol + Math.floor(Math.random() * (endCol - startCol + 1));
       streams[pickedCol] = createStream(pickedCol, randomStart, {
         zoneIndex,
-        word: zoneWords[zoneIndex],
+        word: zoneWords[zoneIndex]
       });
     }
 
@@ -296,24 +533,26 @@
       if (isDark) {
         return {
           isDark: true,
-          bg: '#020604',
-          headColor: '#ebfff0',
-          headGlow: '#00ff41',
-          wordColor: '#c8ffd6',
-          wordGlow: 'rgba(0, 255, 65, 0.7)',
-          trailRgb: '0, 255, 65',
-          maxAlpha: 0.92,
+          bg: '#030705',
+          headColor: '#ecfff2',
+          headGlow: '#00ff66',
+          wordColor: '#d1ffe0',
+          wordGlow: 'rgba(34, 197, 94, 0.8)',
+          trailRgb: '16, 235, 110',
+          cursorRgb: '56, 189, 248',
+          maxAlpha: 0.9
         };
       }
       return {
         isDark: false,
-        bg: '#f4faf6',
+        bg: '#f3faf6',
         headColor: '#064e3b',
         headGlow: 'rgba(16, 185, 129, 0.35)',
         wordColor: '#065f46',
-        wordGlow: 'rgba(5, 150, 105, 0.28)',
+        wordGlow: 'rgba(5, 150, 105, 0.32)',
         trailRgb: '5, 150, 105',
-        maxAlpha: 0.28,
+        cursorRgb: '2, 132, 199',
+        maxAlpha: 0.28
       };
     }
 
@@ -345,7 +584,8 @@
 
     function updateAndDraw(dt, animate) {
       const colors = getThemeColors();
-      const maxVisibleRows = Math.ceil(height / fontSize) + 2;
+      const speedMult = matrixState.speedScale + matrixState.scrollBoost;
+      const pulseBoost = matrixState.pulse * 0.25;
 
       if (animate && columns >= 4 && nextZoneToSpawn >= 0 && nextZoneToSpawn < zoneWords.length) {
         nextZoneDelay -= dt;
@@ -359,28 +599,36 @@
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, width, height);
 
-      ctx.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
+
+      let activeFont = 0;
 
       for (let i = 0; i < streams.length; i++) {
         const s = streams[i];
         const hasWord = s.wordZone >= 0;
+        const maxVisibleRows = Math.ceil(height / s.fontSize) + 2;
+
+        if (activeFont !== s.fontSize) {
+          activeFont = s.fontSize;
+          ctx.font = `600 ${s.fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        }
+
+        const dxPointer = pointer.active ? Math.abs(s.x - pointer.x) : 9999;
+        const nearCol = dxPointer < 130;
 
         if (animate) {
-          s.progress += dt * s.speed;
+          s.progress += dt * s.speed * speedMult;
           while (s.progress >= 1) {
             s.progress -= 1;
             s.headRow += 1;
             if (!hasWord) {
-              // Shift trail characters downward and insert a new glyph at the leading tip
               s.chars.pop();
               s.chars.unshift(randomGlyph());
             }
           }
 
-          // Subtle random character mutation inside active streams (skip embedded word letters)
-          if (Math.random() < 0.14) {
+          if (Math.random() < (nearCol ? 0.28 : 0.13)) {
             const idx = Math.floor(Math.random() * s.chars.length);
             const inWord = hasWord && idx >= s.wordStart && idx < s.wordStart + s.wordLength;
             if (!inWord) {
@@ -403,27 +651,36 @@
           const row = s.headRow - j;
           if (row < -1 || row > maxVisibleRows) continue;
 
-          const y = row * fontSize;
-          const fade = Math.pow(1 - j / s.length, 1.35);
+          const y = row * s.fontSize;
+          const fade = Math.pow(1 - j / s.length, 1.38);
           const isWordGlyph = hasWord && j >= s.wordStart && j < s.wordStart + s.wordLength;
+
+          let cursorEnergy = 0;
+          if (nearCol && pointer.active) {
+            const dist = Math.hypot(s.x - pointer.x, y - pointer.y);
+            if (dist < 130) {
+              cursorEnergy = (1 - dist / 130) * 0.55;
+            }
+          }
 
           if (isWordGlyph) {
             ctx.save();
             ctx.shadowColor = colors.wordGlow;
-            ctx.shadowBlur = colors.isDark ? 8 : 2;
+            ctx.shadowBlur = colors.isDark ? 10 : 3;
             ctx.fillStyle = colors.wordColor;
             ctx.fillText(s.chars[j], s.x, y);
             ctx.restore();
           } else if (j === 0 && s.brightTip) {
             ctx.save();
             ctx.shadowColor = colors.headGlow;
-            ctx.shadowBlur = colors.isDark ? 10 : 4;
+            ctx.shadowBlur = colors.isDark ? (s.depth === 2 ? 12 : 8) : 4;
             ctx.fillStyle = colors.headColor;
             ctx.fillText(s.chars[j], s.x, y);
             ctx.restore();
           } else {
-            const alpha = Math.max(0.03, fade * colors.maxAlpha);
-            ctx.fillStyle = `rgba(${colors.trailRgb}, ${alpha.toFixed(3)})`;
+            const alpha = Math.min(0.95, Math.max(0.025, fade * colors.maxAlpha * s.depthAlphaFactor + pulseBoost + cursorEnergy * 0.32));
+            const useCursorTint = cursorEnergy > 0.25 && j % 3 === 0;
+            ctx.fillStyle = `rgba(${useCursorTint ? colors.cursorRgb : colors.trailRgb}, ${alpha.toFixed(3)})`;
             ctx.fillText(s.chars[j], s.x, y);
           }
         }
@@ -536,7 +793,6 @@
         }
         if (!nonSpaceIndices.length) return;
 
-        // Glitch 1 to 3 characters continuously while cursor stays on button
         const count = Math.min(nonSpaceIndices.length, 1 + Math.floor(Math.random() * 3));
         for (let n = 0; n < count; n++) {
           const pick = nonSpaceIndices[Math.floor(Math.random() * nonSpaceIndices.length)];
@@ -552,7 +808,6 @@
         stopGlitch();
         isActive = true;
 
-        // Lock dimensions during hover so glyph width differences never shift or vibrate the button
         const btnWidth = button.getBoundingClientRect().width;
         if (btnWidth > 0) {
           button.style.width = `${Math.ceil(btnWidth)}px`;
@@ -617,11 +872,12 @@
 
   initTheme();
   initMatrixRainBackground();
+  initCardSpotlight();
+  initMotionChoreography();
   initButtonGlitchEffect();
   initMobileMenu();
   initProjectFilters();
   initCopyButtons();
   initContactForm();
   initActiveNavOnScroll();
-  initScrollReveal();
 })();
