@@ -22,19 +22,12 @@
   const matrixState = {
     speedScale: 1,
     pulse: 0,
-    scrollBoost: 0,
-    cyanMix: 0,
-    activeWordSet: 'about'
+    targetScrollBoost: 0,
+    smoothScrollBoost: 0,
+    tealMix: 0
   };
 
-  const scanWaveState = {
-    y: -120,
-    alpha: 0
-  };
-
-  let onSectionWordChange = null;
-  let onScrollParallaxDelta = null;
-
+  let applyScrollParallax = null;
   let toastTimer = null;
 
   function showToast(message) {
@@ -45,21 +38,6 @@
     toastTimer = setTimeout(() => {
       toastEl.classList.remove('show');
     }, 2400);
-  }
-
-  function triggerScanWave(startY, travel) {
-    if (prefersReducedMotion() || typeof window.anime !== 'function') return;
-    const y = typeof startY === 'number' ? startY : window.innerHeight * 0.35;
-    const dist = typeof travel === 'number' ? travel : 110;
-    window.anime.remove(scanWaveState);
-    scanWaveState.y = y;
-    window.anime({
-      targets: scanWaveState,
-      alpha: [0.88, 0],
-      y: [y, y + dist],
-      duration: 740,
-      easing: 'easeOutExpo'
-    });
   }
 
   function applyTheme(theme) {
@@ -89,16 +67,15 @@
         if (!prefersReducedMotion() && typeof window.anime === 'function') {
           window.anime({
             targets: matrixState,
-            pulse: [0, 0.9, 0],
-            speedScale: [1, 1.9, 1],
-            duration: 920,
-            easing: 'easeOutExpo'
+            pulse: [0, 0.55, 0],
+            speedScale: [1, 1.45, 1],
+            duration: 750,
+            easing: 'easeOutQuad'
           });
-          triggerScanWave(0, window.innerHeight * 0.55);
           window.anime({
             targets: themeToggle,
             scale: [0.92, 1.06, 1],
-            duration: 360,
+            duration: 340,
             easing: 'easeOutBack'
           });
         }
@@ -184,10 +161,8 @@
           window.gsap.fromTo(
             matched,
             { opacity: 0, y: 14, scale: 0.985 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.38, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
+            { opacity: 1, y: 0, scale: 1, duration: 0.4, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
           );
-          const rect = matched[0].getBoundingClientRect();
-          triggerScanWave(Math.max(40, rect.top), 85);
         }
 
         if (typeof window.ScrollTrigger !== 'undefined') {
@@ -295,39 +270,6 @@
     revealEls.forEach((el) => observer.observe(el));
   }
 
-  function decodeElementWithAnime(el) {
-    if (prefersReducedMotion() || typeof window.anime !== 'function' || !el) return;
-    const original = el.dataset.decodeOriginal || el.textContent.trim();
-    if (!original) return;
-    el.dataset.decodeOriginal = original;
-
-    const glyphs = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ01#$%<>/*';
-    const state = { progress: 0 };
-
-    window.anime({
-      targets: state,
-      progress: 1,
-      duration: 460,
-      easing: 'easeOutQuad',
-      update: () => {
-        const resolved = Math.floor(state.progress * original.length);
-        let out = '';
-        for (let i = 0; i < original.length; i++) {
-          const ch = original[i];
-          if (i < resolved || ch === ' ' || ch === '&') {
-            out += ch;
-          } else {
-            out += glyphs.charAt(Math.floor(Math.random() * glyphs.length));
-          }
-        }
-        el.textContent = out;
-      },
-      complete: () => {
-        el.textContent = original;
-      }
-    });
-  }
-
   function animateMetricElements(elements, baseDelay) {
     if (prefersReducedMotion() || typeof window.anime !== 'function') return;
 
@@ -343,8 +285,8 @@
         targets: counter,
         val: target,
         round: 1,
-        duration: 950,
-        delay: baseDelay + idx * 80,
+        duration: 900,
+        delay: baseDelay + idx * 75,
         easing: 'easeOutExpo',
         update: () => {
           el.textContent = `${prefix}${counter.val}${suffix}`;
@@ -385,7 +327,7 @@
             trigger: 'body',
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.2
+            scrub: 0.25
           }
         });
       }
@@ -399,11 +341,11 @@
         .from('.hero-summary', { y: 14, opacity: 0, duration: 0.58 }, '-=0.38')
         .from('.hero-cta > *', { y: 12, opacity: 0, duration: 0.45, stagger: 0.06, clearProps: 'transform' }, '-=0.4')
         .from('.hero-meta-links', { y: 10, opacity: 0, duration: 0.45 }, '-=0.3')
-        .from('.impact-card', { y: 18, opacity: 0, duration: 0.55, stagger: 0.07, clearProps: 'transform' }, '-=0.35');
+        .from('.impact-card', { y: 16, opacity: 0, duration: 0.55, stagger: 0.07, clearProps: 'transform' }, '-=0.35');
 
-      // Bi-directional scroll velocity + parallax coupling into Matrix rain
+      // Silky scroll velocity + 3D depth parallax coupled to Matrix rain
       let lastScrollY = window.scrollY || 0;
-      let scrollSurgeTimer = null;
+      let scrollDecayTimer = null;
 
       ScrollTrigger.create({
         trigger: 'body',
@@ -414,120 +356,67 @@
           const dy = currentY - lastScrollY;
           lastScrollY = currentY;
 
-          if (typeof onScrollParallaxDelta === 'function' && dy !== 0) {
-            onScrollParallaxDelta(dy);
+          if (typeof applyScrollParallax === 'function' && dy !== 0) {
+            applyScrollParallax(dy);
           }
 
           const vel = self.getVelocity();
-          // Downward scroll surges forward; upward scroll creates subtle anti-gravity lift
-          const boost = vel >= 0
-            ? Math.min(2.6, vel / 850)
-            : Math.max(-0.85, vel / 1450);
+          matrixState.targetScrollBoost = vel >= 0
+            ? Math.min(1.15, vel / 1400)
+            : Math.max(-0.45, vel / 2200);
 
-          matrixState.scrollBoost = boost;
-          clearTimeout(scrollSurgeTimer);
-          scrollSurgeTimer = setTimeout(() => {
-            gsap.to(matrixState, { scrollBoost: 0, duration: 0.75, ease: 'power2.out' });
-          }, 80);
+          clearTimeout(scrollDecayTimer);
+          scrollDecayTimer = setTimeout(() => {
+            matrixState.targetScrollBoost = 0;
+          }, 90);
         }
       });
 
-      // Section-synced Matrix color shift + vertical keyword streams
-      const sectionConfigs = [
-        { id: 'about', cyanMix: 0 },
-        { id: 'experience', cyanMix: 0.32 },
-        { id: 'projects', cyanMix: 0.82 },
-        { id: 'skills', cyanMix: 1.0 },
-        { id: 'credentials', cyanMix: 0.18 },
-        { id: 'contact', cyanMix: 0.45 }
-      ];
-
-      sectionConfigs.forEach(({ id, cyanMix }) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-
-        const activateSection = () => {
-          gsap.to(matrixState, {
-            cyanMix,
-            duration: 0.85,
-            ease: 'power2.out',
-            overwrite: 'auto'
-          });
-          if (matrixState.activeWordSet !== id) {
-            matrixState.activeWordSet = id;
-            if (typeof onSectionWordChange === 'function') {
-              onSectionWordChange(id);
-            }
-          }
-        };
-
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 58%',
-          end: 'bottom 42%',
-          onEnter: activateSection,
-          onEnterBack: activateSection
-        });
+      // Subtle emerald-to-teal hue harmony across page depth
+      gsap.to(matrixState, {
+        tealMix: 0.65,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: 'body',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1
+        }
       });
 
-      // Matrix eyebrow decode + section header slide
+      // Clean, fluid section & card reveals
       gsap.utils.toArray('.section-header').forEach((header) => {
-        const eyebrow = header.querySelector('.section-eyebrow');
         gsap.from(header, {
-          y: 16,
+          y: 18,
           opacity: 0,
-          duration: 0.55,
-          ease: 'power3.out',
+          duration: 0.6,
+          ease: 'power2.out',
           clearProps: 'transform',
           scrollTrigger: {
             trigger: header,
-            start: 'top 88%',
-            once: true,
-            onEnter: () => {
-              if (eyebrow) decodeElementWithAnime(eyebrow);
-            }
+            start: 'top 90%',
+            once: true
           }
         });
       });
 
-      // Matrix-materialized card reveals synchronized with horizontal canvas phosphor scan-wave
       ScrollTrigger.batch('.reveal', {
         start: 'top 90%',
         once: true,
         onEnter: (batch) => {
-          const first = batch[0];
-          if (first) {
-            const rect = first.getBoundingClientRect();
-            triggerScanWave(Math.max(40, Math.min(window.innerHeight - 100, rect.top)), 120);
-          }
-
           gsap.from(batch, {
             y: 22,
-            scale: 0.985,
             opacity: 0,
-            duration: 0.64,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform',
-            onStart: () => {
-              batch.forEach((card) => {
-                card.classList.add('is-materialized');
-              });
-            }
+            duration: 0.66,
+            stagger: 0.075,
+            ease: 'power2.out',
+            clearProps: 'transform'
           });
         }
       });
 
-      // Anime.js initial Matrix phosphor pulse + hero impact count-ups
+      // Anime.js metric count-ups + skill tag stagger
       if (hasAnime) {
-        window.anime({
-          targets: matrixState,
-          pulse: [0, 0.75, 0],
-          duration: 1200,
-          delay: 150,
-          easing: 'easeOutQuad'
-        });
-
         animateMetricElements(Array.from(document.querySelectorAll('.impact-value')), 380);
 
         const projectsSection = document.getElementById('projects');
@@ -539,7 +428,7 @@
         if (projectsSection && projectMetricNumbers.length) {
           ScrollTrigger.create({
             trigger: projectsSection,
-            start: 'top 82%',
+            start: 'top 84%',
             once: true,
             onEnter: () => animateMetricElements(projectMetricNumbers, 140)
           });
@@ -550,16 +439,15 @@
         if (skillsSection && skillTags.length) {
           ScrollTrigger.create({
             trigger: skillsSection,
-            start: 'top 82%',
+            start: 'top 84%',
             once: true,
             onEnter: () => {
               window.anime({
                 targets: skillTags,
                 opacity: [0, 1],
-                translateY: [8, 0],
-                scale: [0.96, 1],
+                translateY: [6, 0],
                 duration: 380,
-                delay: window.anime.stagger(18, { start: 120 }),
+                delay: window.anime.stagger(16, { start: 100 }),
                 easing: 'easeOutQuad'
               });
             }
@@ -579,17 +467,9 @@
     const glyphs =
       'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/*=+-:;?!#$%&';
 
-    const sectionWordSets = {
-      about: ['Welcome', 'To', 'My', 'Portfolio'],
-      experience: ['In22Labs', 'SDLC', 'STLC', 'SAP_PM'],
-      projects: ['Selenium', 'TestNG', 'Cucumber', 'Jenkins'],
-      skills: ['Java', 'POM', 'JIRA', 'Agile'],
-      credentials: ['FITA', 'NPTEL', 'EEE', 'QA'],
-      contact: ['Chennai', 'GitHub', 'LinkedIn', 'Connect']
-    };
-
+    const zoneWords = ['Welcome', 'To', 'My', 'Portfolio'];
     const baseFontSize = 15;
-    const stepX = 16;
+    const stepX = 18;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -616,10 +496,6 @@
       pointer.active = false;
     });
 
-    function getActiveWords() {
-      return sectionWordSets[matrixState.activeWordSet] || sectionWordSets.about;
-    }
-
     function randomGlyph() {
       return glyphs.charAt(Math.floor(Math.random() * glyphs.length));
     }
@@ -630,14 +506,15 @@
 
     function createStream(colIndex, randomStart, wordInfo) {
       const hasWord = Boolean(wordInfo && wordInfo.word);
-      const depth = hasWord ? 2 : (Math.random() < 0.25 ? 2 : Math.random() < 0.65 ? 1 : 0);
+      const depth = hasWord ? 2 : (Math.random() < 0.24 ? 2 : Math.random() < 0.64 ? 1 : 0);
       const fontSize = depth === 0 ? 12 : depth === 1 ? baseFontSize : 16;
-      const depthSpeedFactor = depth === 0 ? 0.68 : depth === 1 ? 1.0 : 1.35;
-      const depthAlphaFactor = depth === 0 ? 0.45 : depth === 1 ? 0.85 : 1.0;
+      const lineGap = fontSize * 1.15;
+      const depthSpeedFactor = depth === 0 ? 0.62 : depth === 1 ? 0.95 : 1.3;
+      const depthAlphaFactor = depth === 0 ? 0.4 : depth === 1 ? 0.8 : 1.0;
 
       const minLen = hasWord ? wordInfo.word.length + 8 : 10;
       const length = minLen + Math.floor(Math.random() * 14);
-      const maxRows = Math.max(20, Math.ceil(height / fontSize) + length);
+      const streamHeight = length * lineGap;
       const chars = Array.from({ length }, () => randomGlyph());
 
       let wordStart = -1;
@@ -651,18 +528,20 @@
         }
       }
 
+      const startY = hasWord
+        ? (randomStart ? fontSize * 4 : -lineGap * 2)
+        : (randomStart
+          ? Math.random() * (height + streamHeight) - streamHeight * 0.4
+          : -Math.random() * height * 0.45);
+
       return {
         x: colIndex * stepX + stepX * 0.5,
         depth,
         fontSize,
+        lineGap,
         depthAlphaFactor,
-        headRow: hasWord
-          ? (randomStart ? 4 : 0)
-          : (randomStart
-            ? Math.floor(Math.random() * maxRows) - length
-            : -Math.floor(Math.random() * 16)),
-        speed: (hasWord ? 8.5 : 7 + Math.random() * 13) * depthSpeedFactor,
-        progress: hasWord ? 0 : Math.random(),
+        y: startY,
+        speedPx: (hasWord ? 115 : 88 + Math.random() * 115) * depthSpeedFactor,
         length,
         chars,
         brightTip: hasWord ? true : depth === 2 || Math.random() > 0.3,
@@ -672,75 +551,66 @@
       };
     }
 
-    function getZoneBounds(zoneIndex, zoneCount) {
+    function getZoneBounds(zoneIndex) {
+      const zoneCount = zoneWords.length;
       const startCol = Math.floor((zoneIndex * columns) / zoneCount);
       const endCol = Math.max(startCol, Math.floor(((zoneIndex + 1) * columns) / zoneCount) - 1);
       return { startCol, endCol };
     }
 
     function assignWordToZone(zoneIndex, randomStart) {
-      const words = getActiveWords();
-      if (columns <= 0 || zoneIndex >= words.length) return;
-      const { startCol, endCol } = getZoneBounds(zoneIndex, words.length);
+      if (columns <= 0) return;
+      const { startCol, endCol } = getZoneBounds(zoneIndex);
       const pickedCol = startCol + Math.floor(Math.random() * (endCol - startCol + 1));
       streams[pickedCol] = createStream(pickedCol, randomStart, {
         zoneIndex,
-        word: words[zoneIndex]
+        word: zoneWords[zoneIndex]
       });
     }
 
-    onSectionWordChange = function () {
-      if (columns < 4 || (reduceMotionQuery && reduceMotionQuery.matches)) return;
-      nextZoneToSpawn = 0;
-      nextZoneDelay = 0.08;
-    };
-
-    onScrollParallaxDelta = function (dy) {
-      // Shift foreground/mid/background rows proportionally to page scroll
+    applyScrollParallax = function (dy) {
       for (let i = 0; i < streams.length; i++) {
         const s = streams[i];
-        if (s.wordZone >= 0) continue;
-        const depthParallax = s.depth === 0 ? 0.08 : s.depth === 1 ? 0.18 : 0.34;
-        s.headRow -= (dy / s.fontSize) * depthParallax;
+        // Subtle 3D parallax camera motion synchronized with page scroll
+        const parallax = s.depth === 0 ? 0.05 : s.depth === 1 ? 0.13 : 0.22;
+        s.y -= dy * parallax;
       }
     };
 
     function getThemeColors() {
       const isDark = root.getAttribute('data-theme') === 'dark';
-      const mix = Math.max(0, Math.min(1, matrixState.cyanMix));
+      const mix = Math.max(0, Math.min(1, matrixState.tealMix));
 
       if (isDark) {
-        const r = Math.round(lerp(16, 36, mix));
-        const g = Math.round(lerp(235, 218, mix));
-        const b = Math.round(lerp(110, 232, mix));
+        const r = Math.round(lerp(16, 20, mix));
+        const g = Math.round(lerp(235, 224, mix));
+        const b = Math.round(lerp(110, 172, mix));
         return {
           isDark: true,
           bg: '#030705',
-          headColor: mix > 0.5 ? '#e8fbff' : '#ecfff2',
+          headColor: '#ecfff2',
           headGlow: `rgb(${r}, ${g}, ${b})`,
-          wordColor: mix > 0.5 ? '#cffafe' : '#d1ffe0',
-          wordGlow: `rgba(${r}, ${g}, ${b}, 0.82)`,
+          wordColor: '#d1ffe0',
+          wordGlow: `rgba(${r}, ${g}, ${b}, 0.78)`,
           trailRgb: `${r}, ${g}, ${b}`,
-          cursorRgb: '56, 189, 248',
-          scanRgb: mix > 0.5 ? '56, 189, 248' : '74, 222, 128',
-          maxAlpha: 0.9
+          cursorRgb: '45, 212, 191',
+          maxAlpha: 0.88
         };
       }
 
-      const r = Math.round(lerp(5, 2, mix));
-      const g = Math.round(lerp(150, 132, mix));
-      const b = Math.round(lerp(105, 199, mix));
+      const r = Math.round(lerp(5, 13, mix));
+      const g = Math.round(lerp(150, 148, mix));
+      const b = Math.round(lerp(105, 136, mix));
       return {
         isDark: false,
         bg: '#f3faf6',
-        headColor: mix > 0.5 ? '#0c4a6e' : '#064e3b',
+        headColor: '#064e3b',
         headGlow: `rgba(${r}, ${g}, ${b}, 0.35)`,
-        wordColor: mix > 0.5 ? '#0369a1' : '#065f46',
-        wordGlow: `rgba(${r}, ${g}, ${b}, 0.32)`,
+        wordColor: '#065f46',
+        wordGlow: `rgba(${r}, ${g}, ${b}, 0.3)`,
         trailRgb: `${r}, ${g}, ${b}`,
-        cursorRgb: '2, 132, 199',
-        scanRgb: `${r}, ${g}, ${b}`,
-        maxAlpha: 0.28
+        cursorRgb: '13, 148, 136',
+        maxAlpha: 0.32
       };
     }
 
@@ -754,51 +624,41 @@
 
       columns = Math.ceil(width / stepX);
       streams = Array.from({ length: columns }, (_, i) => createStream(i, true, null));
-      const words = getActiveWords();
       nextZoneToSpawn = 0;
       nextZoneDelay = 0;
       if (columns >= 4) {
         if (reduceMotionQuery && reduceMotionQuery.matches) {
-          for (let z = 0; z < words.length; z++) {
+          for (let z = 0; z < zoneWords.length; z++) {
             assignWordToZone(z, true);
           }
-          nextZoneToSpawn = words.length;
+          nextZoneToSpawn = zoneWords.length;
         } else {
           assignWordToZone(0, true);
           nextZoneToSpawn = 1;
-          nextZoneDelay = 1.1;
+          nextZoneDelay = 1.2;
         }
       }
     }
 
     function updateAndDraw(dt, animate) {
       const colors = getThemeColors();
-      const words = getActiveWords();
-      const speedMult = matrixState.speedScale + matrixState.scrollBoost;
-      const pulseBoost = matrixState.pulse * 0.24;
-      const hasScanWave = scanWaveState.alpha > 0.015;
 
-      if (animate && columns >= 4 && nextZoneToSpawn >= 0 && nextZoneToSpawn < words.length) {
+      // Critically damped easing on scroll velocity so rain blends seamlessly
+      matrixState.smoothScrollBoost += (matrixState.targetScrollBoost - matrixState.smoothScrollBoost) * Math.min(1, dt * 8);
+      const speedMult = matrixState.speedScale + matrixState.smoothScrollBoost;
+      const pulseBoost = matrixState.pulse * 0.22;
+
+      if (animate && columns >= 4 && nextZoneToSpawn >= 0 && nextZoneToSpawn < zoneWords.length) {
         nextZoneDelay -= dt;
         if (nextZoneDelay <= 0) {
           assignWordToZone(nextZoneToSpawn, false);
           nextZoneToSpawn += 1;
-          nextZoneDelay = nextZoneToSpawn < words.length ? 1.15 : 0;
+          nextZoneDelay = nextZoneToSpawn < zoneWords.length ? 1.2 : 0;
         }
       }
 
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, width, height);
-
-      if (hasScanWave) {
-        const beamGrad = ctx.createLinearGradient(0, scanWaveState.y - 36, 0, scanWaveState.y + 36);
-        const beamPeak = (colors.isDark ? 0.16 : 0.1) * scanWaveState.alpha;
-        beamGrad.addColorStop(0, `rgba(${colors.scanRgb}, 0)`);
-        beamGrad.addColorStop(0.5, `rgba(${colors.scanRgb}, ${beamPeak.toFixed(3)})`);
-        beamGrad.addColorStop(1, `rgba(${colors.scanRgb}, 0)`);
-        ctx.fillStyle = beamGrad;
-        ctx.fillRect(0, scanWaveState.y - 36, width, 72);
-      }
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -808,7 +668,6 @@
       for (let i = 0; i < streams.length; i++) {
         const s = streams[i];
         const hasWord = s.wordZone >= 0;
-        const maxVisibleRows = Math.ceil(height / s.fontSize) + 2;
 
         if (activeFont !== s.fontSize) {
           activeFont = s.fontSize;
@@ -820,24 +679,12 @@
 
         if (animate) {
           const effectiveSpeed = hasWord
-            ? s.speed * Math.max(0.75, speedMult)
-            : s.speed * speedMult;
+            ? s.speedPx * Math.max(0.7, speedMult)
+            : s.speedPx * speedMult;
 
-          s.progress += dt * effectiveSpeed;
-          while (s.progress >= 1) {
-            s.progress -= 1;
-            s.headRow += 1;
-            if (!hasWord) {
-              s.chars.pop();
-              s.chars.unshift(randomGlyph());
-            }
-          }
-          while (s.progress <= -1) {
-            s.progress += 1;
-            s.headRow -= 1;
-          }
+          s.y += dt * effectiveSpeed;
 
-          if (Math.random() < (nearCol ? 0.28 : 0.13)) {
+          if (Math.random() < (nearCol ? 0.24 : 0.1)) {
             const idx = Math.floor(Math.random() * s.chars.length);
             const inWord = hasWord && idx >= s.wordStart && idx < s.wordStart + s.wordLength;
             if (!inWord) {
@@ -845,10 +692,11 @@
             }
           }
 
-          if (s.headRow - s.length > maxVisibleRows || s.headRow < -s.length - 20) {
+          const streamTailY = s.y - s.length * s.lineGap;
+          if (streamTailY > height + s.lineGap * 2 || s.y < -s.length * s.lineGap - height * 0.6) {
             const finishedZone = s.wordZone;
             streams[i] = createStream(i, false, null);
-            if (finishedZone === words.length - 1) {
+            if (finishedZone === zoneWords.length - 1) {
               nextZoneToSpawn = 0;
               nextZoneDelay = 0.7;
             }
@@ -857,50 +705,41 @@
         }
 
         for (let j = 0; j < s.length; j++) {
-          const row = Math.floor(s.headRow) - j;
-          if (row < -1 || row > maxVisibleRows) continue;
+          const y = s.y - j * s.lineGap;
+          if (y < -s.lineGap || y > height + s.lineGap) continue;
 
-          const y = row * s.fontSize;
-          const fade = Math.pow(1 - j / s.length, 1.38);
+          const fade = Math.pow(1 - j / s.length, 1.55);
           const isWordGlyph = hasWord && j >= s.wordStart && j < s.wordStart + s.wordLength;
 
           let cursorEnergy = 0;
           if (nearCol && pointer.active) {
             const dist = Math.hypot(s.x - pointer.x, y - pointer.y);
             if (dist < 130) {
-              cursorEnergy = (1 - dist / 130) * 0.55;
-            }
-          }
-
-          let scanBoost = 0;
-          if (hasScanWave) {
-            const dyScan = Math.abs(y - scanWaveState.y);
-            if (dyScan < 42) {
-              scanBoost = (1 - dyScan / 42) * scanWaveState.alpha * 0.48;
+              cursorEnergy = (1 - dist / 130) * 0.5;
             }
           }
 
           if (isWordGlyph) {
             ctx.save();
             ctx.shadowColor = colors.wordGlow;
-            ctx.shadowBlur = colors.isDark ? 10 : 3;
+            ctx.shadowBlur = colors.isDark ? 9 : 3;
             ctx.fillStyle = colors.wordColor;
             ctx.fillText(s.chars[j], s.x, y);
             ctx.restore();
           } else if (j === 0 && s.brightTip) {
             ctx.save();
             ctx.shadowColor = colors.headGlow;
-            ctx.shadowBlur = colors.isDark ? (s.depth === 2 ? 12 : 8) : 4;
+            ctx.shadowBlur = colors.isDark ? (s.depth === 2 ? 11 : 7) : 4;
             ctx.fillStyle = colors.headColor;
             ctx.fillText(s.chars[j], s.x, y);
             ctx.restore();
           } else {
             const alpha = Math.min(
-              0.96,
-              Math.max(0.025, fade * colors.maxAlpha * s.depthAlphaFactor + pulseBoost + cursorEnergy * 0.32 + scanBoost)
+              0.94,
+              Math.max(0.02, fade * colors.maxAlpha * s.depthAlphaFactor + pulseBoost + cursorEnergy * 0.3)
             );
-            const useCursorTint = (cursorEnergy > 0.25 && j % 3 === 0) || scanBoost > 0.22;
-            ctx.fillStyle = `rgba(${useCursorTint ? colors.scanRgb : colors.trailRgb}, ${alpha.toFixed(3)})`;
+            const useCursorTint = cursorEnergy > 0.25 && j % 3 === 0;
+            ctx.fillStyle = `rgba(${useCursorTint ? colors.cursorRgb : colors.trailRgb}, ${alpha.toFixed(3)})`;
             ctx.fillText(s.chars[j], s.x, y);
           }
         }
@@ -908,7 +747,7 @@
     }
 
     function renderFrame(now) {
-      const dt = Math.min(0.06, (now - lastTime) / 1000);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const reduced = Boolean(reduceMotionQuery && reduceMotionQuery.matches);
 
